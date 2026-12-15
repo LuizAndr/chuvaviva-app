@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chuvaviva-v3';
+const CACHE_NAME = 'chuvaviva-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

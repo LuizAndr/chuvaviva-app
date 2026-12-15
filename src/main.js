@@ -36,7 +36,7 @@ function createInitialLocation() {
   const saved = loadSavedLocation();
   if (saved && typeof saved.lat === 'number' && typeof saved.lon === 'number') {
     const ctx = resolveLocationContext(saved.lat, saved.lon, saved.label);
-    return { ...ctx, isUserGps: Boolean(saved.isUserGps) };
+    return { ...ctx, isUserGps: Boolean(saved.isUserGps), chosen: true };
   }
   const sp = CITIES.sp;
   return {
@@ -100,7 +100,12 @@ function el(tag, props = {}, children = []) {
   if (props.text !== undefined) node.textContent = String(props.text);
   if (props.type) node.type = props.type;
   if (props.title) node.title = props.title;
-  if (props.style) Object.assign(node.style, props.style);
+  if (props.style) {
+    Object.entries(props.style).forEach(([k, v]) => {
+      if (k.startsWith('--')) node.style.setProperty(k, v);
+      else node.style[k] = v;
+    });
+  }
   if (props.attrs) {
     Object.entries(props.attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
   }
@@ -123,11 +128,40 @@ function showToast(msg) {
   toast._timer = setTimeout(() => toast.classList.add('hidden'), 2800);
 }
 
+// Cores seguem a escala dos avisos do INMET (amarelo, laranja, vermelho).
+// `hex` pinta o mapa; `fill`/`fg` são variáveis CSS para fundo e texto sobre ele;
+// `css` é a versão legível como texto sobre fundo claro/escuro.
 function levelInfo(level) {
-  if (level === 'emergencia') return { label: 'Emergência', hex: '#b91c1c', css: 'var(--danger)' };
-  if (level === 'alerta') return { label: 'Alerta', hex: '#b45309', css: 'var(--warn)' };
-  if (level === 'atencao') return { label: 'Atenção', hex: '#a16207', css: 'var(--warn)' };
-  return { label: 'Normal', hex: '#15803d', css: 'var(--ok)' };
+  const key = ['emergencia', 'alerta', 'atencao'].includes(level) ? level : 'normal';
+  const base = {
+    emergencia: { label: 'Emergência', hex: '#c62a1f', darkText: false },
+    alerta: { label: 'Alerta', hex: '#e8741c', darkText: true },
+    atencao: { label: 'Atenção', hex: '#f2c200', darkText: true },
+    normal: { label: 'Normal', hex: '#2f7d4f', darkText: false }
+  }[key];
+  return {
+    ...base,
+    key,
+    css: `var(--lv-${key}-text)`,
+    fill: `var(--lv-${key})`,
+    fg: `var(--lv-${key}-fg)`
+  };
+}
+
+// Números no formato brasileiro: 6,4 mm/h e não 6.4 mm/h
+function fmt(value, digits = 1) {
+  const n = Number(value) || 0;
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: digits });
+}
+
+function fillReading(node, value, unit) {
+  clearNode(node);
+  node.appendChild(document.createTextNode(value));
+  if (unit) node.appendChild(el('small', { text: unit }));
+}
+
+function plural(n, one, many) {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 function updateOfflineUI() {
@@ -139,15 +173,10 @@ function updateLocationHeaderUI() {
   const label = document.getElementById('header-location-label');
   const prompt = document.getElementById('location-prompt');
 
-  if (state.location.isUserGps) {
-    btn.classList.add('is-located');
-    label.textContent = state.location.name;
-    prompt.classList.add('hidden');
-  } else {
-    btn.classList.remove('is-located');
-    label.textContent = 'Ativar GPS';
-    prompt.classList.remove('hidden');
-  }
+  btn.classList.toggle('is-located', Boolean(state.location.isUserGps));
+  // O aviso só aparece até a pessoa escolher um local (GPS ou cidade)
+  prompt.classList.toggle('hidden', Boolean(state.location.isUserGps || state.location.chosen));
+  label.textContent = state.location.name || 'Escolher local';
 }
 
 function setLoadingUI(isLoading) {
@@ -249,7 +278,7 @@ function initLeafletMap() {
     persistDraft();
     updateReportCoordsPreview();
     switchTab('report');
-    showToast('Local marcado no mapa!');
+    showToast('Local marcado');
   });
 
   loadLiveRadarLayer();
@@ -289,7 +318,7 @@ async function syncTelemetry(showSkeleton = false) {
 
   if (showSkeleton) setLoadingUI(true);
   setErrorUI(null);
-  document.getElementById('sync-status').textContent = 'Atualizando...';
+  document.getElementById('sync-status').textContent = 'Atualizando…';
 
   const data = await fetchMonitorBundle(lat, lon, name);
   state.backendConnected = Boolean(data.backendConnected);
@@ -306,19 +335,19 @@ async function syncTelemetry(showSkeleton = false) {
 
   if (data.status === 'ok') {
     state.offline = false;
-    liveDot.style.background = 'var(--ok)';
-    document.getElementById('sync-status').textContent = `Ao vivo · ${hhmm}`;
+    liveDot.style.background = 'var(--lv-normal)';
+    document.getElementById('sync-status').textContent = `Atualizado às ${hhmm}`;
   } else if (data.status === 'offline') {
     state.offline = true;
-    liveDot.style.background = 'var(--warn)';
-    document.getElementById('sync-status').textContent = `Offline · ${hhmm}`;
+    liveDot.style.background = 'var(--lv-alerta)';
+    document.getElementById('sync-status').textContent = `Sem internet · dados das ${hhmm}`;
   } else {
-    liveDot.style.background = 'var(--danger)';
-    document.getElementById('sync-status').textContent = `Sem atualização · ${hhmm}`;
+    liveDot.style.background = 'var(--lv-emergencia)';
+    document.getElementById('sync-status').textContent = `Desatualizado · dados das ${hhmm}`;
     setErrorUI(
       data.hasCache
-        ? 'Exibindo os últimos dados salvos enquanto o serviço meteorológico responde.'
-        : 'Não foi possível carregar os sensores meteorológicos agora.'
+        ? 'O serviço de previsão não respondeu. Mostrando os últimos dados salvos.'
+        : 'O serviço de previsão não respondeu. Tente de novo em alguns minutos.'
     );
   }
 
@@ -404,7 +433,7 @@ function renderMapMarkers() {
     circle.addTo(zoneLayerGroup);
 
     const pinNode = el('div', {
-      className: 'flood-pin',
+      className: info.darkText ? 'flood-pin on-light' : 'flood-pin',
       text: z.isEstimate ? `~${safeDepth} cm` : `${safeDepth} cm`,
       style: { backgroundColor: info.hex }
     });
@@ -441,27 +470,30 @@ function renderPredictionCard() {
   const info = levelInfo(p.predictedLevel);
 
   const badge = document.getElementById('pred-badge');
-  badge.textContent = `${p.probabilityPct}% risco · ${info.label}`;
-  badge.style.color = info.css;
+  clearNode(badge);
+  badge.appendChild(document.createTextNode(`${p.probabilityPct}%`));
+  badge.appendChild(el('span', { text: info.label.toLowerCase(), style: { color: info.css } }));
 
-  document.getElementById('pred-5d').textContent = `${p.past5DaysRainMm} mm`;
-  document.getElementById('pred-sat').textContent = `${p.soilSaturationPct}%`;
-  document.getElementById('pred-6h').textContent = `${p.next6hRainMm} mm`;
-  document.getElementById('pred-summary').textContent = p.summary;
+  fillReading(document.getElementById('pred-5d'), fmt(p.past5DaysRainMm), 'mm');
+  fillReading(document.getElementById('pred-sat'), fmt(p.soilSaturationPct, 0), '%');
+  fillReading(document.getElementById('pred-6h'), fmt(p.next6hRainMm), 'mm');
+  document.getElementById('pred-summary').textContent =
+    `Estimativa do app a partir da chuva dos últimos 5 dias, da previsão para as próximas 6 horas ` +
+    `e da vazão do rio. Não substitui os avisos da Defesa Civil.`;
 
   const bar = document.getElementById('sat-progressbar');
   const fill = document.getElementById('sat-fill');
   bar.setAttribute('aria-valuenow', String(p.soilSaturationPct));
   fill.style.width = `${p.soilSaturationPct}%`;
-  fill.style.backgroundColor = info.css;
+  fill.style.backgroundColor = p.soilSaturationPct >= 70 ? info.fill : 'var(--rain)';
 }
 
 function renderAll() {
   updateLocationHeaderUI();
   renderPredictionCard();
 
-  document.getElementById('kpi-rain').textContent = `${state.currentRain.toFixed(1)} mm/h`;
-  document.getElementById('kpi-discharge').textContent = `${state.riverDischarge.toFixed(1)} m³/s`;
+  fillReading(document.getElementById('kpi-rain'), fmt(state.currentRain), 'mm/h');
+  fillReading(document.getElementById('kpi-discharge'), fmt(state.riverDischarge, 0), 'm³/s');
 
   const worst = state.zones.some((z) => z.level === 'emergencia')
     ? 'emergencia'
@@ -472,9 +504,14 @@ function renderAll() {
         : 'normal';
 
   const info = levelInfo(worst);
-  const riskEl = document.getElementById('kpi-risk');
-  riskEl.textContent = info.label;
-  riskEl.style.color = info.css;
+  document.getElementById('kpi-grid').dataset.level = info.key;
+  const atRisk = state.zones.filter((z) => z.level === worst).length;
+  document.getElementById('kpi-risk').textContent =
+    worst === 'normal' ? 'Sem alagamentos' : `${info.label} em ${plural(atRisk, 'ponto', 'pontos')}`;
+  document.getElementById('kpi-risk-detail').textContent =
+    worst === 'normal'
+      ? `Nenhum ponto em risco em ${state.location.name} agora.`
+      : 'Toque num ponto para ver como desviar.';
 
   renderMapMarkers();
   renderZoneList();
@@ -485,21 +522,18 @@ function renderAll() {
 
 function renderZoneList() {
   const visible = getVisibleZones().slice().sort((a, b) => b.depthCm - a.depthCm);
-  document.getElementById('zone-count').textContent = `${visible.length} ${visible.length === 1 ? 'ponto' : 'pontos'}`;
+  document.getElementById('zone-count').textContent = plural(visible.length, 'ponto', 'pontos');
   const container = document.getElementById('zone-list');
   clearNode(container);
 
   if (!visible.length) {
     container.appendChild(
       el('div', { className: 'empty-state' }, [
-        el('strong', { text: 'Nenhuma região neste nível de risco' }),
-        el('p', {
-          text: `Nenhum ponto monitorado está classificado como "${levelInfo(state.filter).label}" neste momento.`
-        }),
+        el('strong', { text: `Nenhum ponto em "${levelInfo(state.filter).label}" agora` }),
         el('button', {
           className: 'btn-secondary touch-target',
           type: 'button',
-          text: 'Ver todos os pontos',
+          text: 'Mostrar todos',
           onClick: () => {
             state.filter = 'all';
             document.querySelectorAll('.chip').forEach((c) =>
@@ -520,22 +554,21 @@ function renderZoneList() {
       {
         className: `zone-item ${z.id === state.selectedId ? 'is-selected' : ''}`,
         type: 'button',
+        style: { '--lv': info.fill },
+        attrs: { 'aria-label': `${z.name}, ${info.label}, cerca de ${z.depthCm} centímetros de água` },
         onClick: () => openZoneSheet(z.id, true)
       },
       [
         el('div', {}, [
-          el('div', { className: 'zone-title' }, [
-            el('span', { className: 'dot', style: { background: info.css }, attrs: { 'aria-hidden': 'true' } }),
-            el('span', { text: z.name })
-          ]),
-          el('div', {
-            className: 'zone-meta',
-            text: `${z.bairro} · ${z.road}${z.isEstimate ? ' · estimativa' : ''}`
-          })
+          el('div', { className: 'zone-title', text: z.name }),
+          el('div', { className: 'zone-meta', text: `${z.bairro} · ${info.label}` })
         ]),
         el('div', { className: 'zone-stats' }, [
-          el('div', { text: z.isEstimate ? `~${z.depthCm} cm` : `${z.depthCm} cm` }),
-          el('div', { className: 'muted', text: `${z.rainMm} mm/h` })
+          el('div', { className: 'depth' }, [
+            document.createTextNode(z.isEstimate ? `~${z.depthCm}` : `${z.depthCm}`),
+            el('small', { text: ' cm' })
+          ]),
+          el('div', { className: 'sub', text: z.isEstimate ? 'estimado' : 'relatado' })
         ])
       ]
     );
@@ -559,20 +592,21 @@ function renderDetailSheet() {
   const info = levelInfo(z.level);
   const badge = document.getElementById('detail-badge');
   badge.textContent = info.label;
-  badge.style.color = info.css;
+  badge.style.setProperty('--lv', info.fill);
+  badge.style.setProperty('--lv-fg', info.fg);
 
   document.getElementById('detail-title').textContent = z.name;
   document.getElementById('detail-sub').textContent = z.isEstimate
-    ? `${z.bairro} · ${z.road} · Estimativa pela chuva, não é medição`
+    ? `${z.bairro} · ${z.road}. Altura estimada pela chuva, ninguém mediu no local.`
     : `${z.bairro} · ${z.road}`;
-  document.getElementById('detail-depth').textContent = z.isEstimate ? `~${z.depthCm} cm` : `${z.depthCm} cm`;
-  document.getElementById('detail-rain').textContent = `${z.rainMm} mm`;
-  document.getElementById('detail-flow').textContent = `${z.flow} m³/s`;
-  document.getElementById('detail-coords').textContent = `GPS: ${z.lat.toFixed(4)}, ${z.lon.toFixed(4)}`;
-  document.getElementById('detail-route').textContent = `Rota segura: ${z.route}`;
+  fillReading(document.getElementById('detail-depth'), z.isEstimate ? `~${z.depthCm}` : `${z.depthCm}`, 'cm');
+  fillReading(document.getElementById('detail-rain'), fmt(z.rainMm), 'mm');
+  fillReading(document.getElementById('detail-flow'), fmt(z.flow, 0), 'm³/s');
+  document.getElementById('detail-coords').textContent = `${fmt(z.lat, 4)}, ${fmt(z.lon, 4)}`;
+  document.getElementById('detail-route').textContent = z.route;
   document.getElementById('watch-btn').textContent = state.watched.has(z.id)
-    ? 'Monitorando ✓'
-    : 'Monitorar ponto';
+    ? 'Acompanhando'
+    : 'Acompanhar ponto';
 
   // Community validation row (only for shared community reports)
   const voteRow = document.getElementById('community-vote-row');
@@ -587,22 +621,33 @@ function renderDetailSheet() {
 function renderAlerts() {
   const vals = state.hourlyRain.map((v) => +Number(v).toFixed(1));
   const peak = Math.max(0, ...vals);
-  document.getElementById('peak-rain').textContent = `Pico: ${peak.toFixed(1)} mm/h`;
+  const nowHour = new Date().getHours();
+  const peakIdx = vals.indexOf(peak);
+  document.getElementById('peak-rain').textContent =
+    peak > 0 ? `máx. ${fmt(peak)} mm/h às ${String((nowHour + peakIdx) % 24).padStart(2, '0')}h` : 'sem chuva prevista';
 
   const chart = document.getElementById('hourly-chart');
   clearNode(chart);
-  const nowHour = new Date().getHours();
+  const scaleMax = Math.max(20, peak);
   vals.forEach((val, i) => {
-    const pct = Math.max(8, Math.round((val / Math.max(20, peak)) * 100));
-    const col = val >= 25 ? 'var(--danger)' : val >= 10 ? 'var(--warn)' : 'var(--river)';
-    const hourLabel = `${String((nowHour + i) % 24).padStart(2, '0')}h`;
+    const pct = val > 0 ? Math.max(2, Math.round((val / scaleMax) * 100)) : 0;
+    const cls = val >= 25 ? 'bar-fill is-severe' : val >= 10 ? 'bar-fill is-strong' : 'bar-fill';
+    const hour = String((nowHour + i) % 24).padStart(2, '0');
     chart.appendChild(
-      el('div', { className: 'bar-col', title: `${hourLabel}: ${val.toFixed(1)} mm/h` }, [
-        el('div', { className: 'bar-fill', style: { height: `${pct}%`, background: col } }),
-        el('span', { className: 'bar-label', text: hourLabel })
+      el('div', { className: 'bar-col', title: `${hour}h: ${fmt(val)} mm/h` }, [
+        el('div', { className: cls, style: { height: `${pct}%` } }),
+        i % 3 === 0 ? el('span', { className: 'bar-label', text: i === 0 ? 'agora' : `${hour}h` }) : null
       ])
     );
   });
+  // Linha de referência: 10 mm/h (chuva forte)
+  chart.appendChild(
+    el('div', {
+      className: 'threshold',
+      attrs: { 'aria-hidden': 'true' },
+      style: { bottom: `calc(18px + ${(10 / scaleMax) * 100}% - ${(10 / scaleMax) * 18}px)` }
+    })
+  );
 
   // Official INMET / Civil Defense Alerts
   const officialContainer = document.getElementById('official-alerts-list');
@@ -611,17 +656,15 @@ function renderAlerts() {
 
   if (!state.officialAlerts.length) {
     const reason = officialAlertsMessage();
-    officialContainer.appendChild(
-      el('div', { className: 'card' }, [el('p', { className: 'muted', text: reason })])
-    );
+    officialContainer.appendChild(el('p', { className: 'row row-plain', text: reason }));
   } else {
     state.officialAlerts.forEach((alert) => {
       const info = levelInfo(alert.severity);
       officialContainer.appendChild(
-        el('article', { className: 'card' }, [
-          el('span', { className: 'badge', text: alert.authority, style: { color: info.css } }),
-          el('h3', { text: alert.title, style: { marginTop: '8px', fontSize: '15px' } }),
-          el('p', { className: 'muted', text: alert.description, style: { marginTop: '4px' } })
+        el('article', { className: 'row', style: { '--lv': info.fill, '--lv-text': info.css } }, [
+          el('p', { className: 'row-kicker', text: info.label }),
+          el('h3', { text: alert.title }),
+          el('p', { text: alert.description })
         ])
       );
     });
@@ -636,14 +679,12 @@ function renderAlerts() {
   if (!active.length) {
     list.appendChild(
       el('div', { className: 'empty-state' }, [
-        el('strong', { text: 'Tudo tranquilo por aqui' }),
-        el('p', {
-          text: `Não há pontos em alerta ativos em ${state.location.name}. Viu algum ponto alagado?`
-        }),
+        el('strong', { text: `Nenhum ponto em alerta em ${state.location.name}` }),
+        el('p', { text: 'Viu uma rua alagada? Avise quem passa por lá.' }),
         el('button', {
           className: 'btn-primary touch-target',
           type: 'button',
-          text: 'Reportar alagamento',
+          text: 'Avisar sobre alagamento',
           onClick: () => switchTab('report')
         })
       ])
@@ -654,16 +695,13 @@ function renderAlerts() {
   active.forEach((z) => {
     const info = levelInfo(z.level);
     list.appendChild(
-      el('article', { className: 'card' }, [
-        el('span', { className: 'badge', text: info.label, style: { color: info.css } }),
-        el('h3', { text: z.name, style: { marginTop: '8px', fontSize: '15px' } }),
+      el('article', { className: 'row', style: { '--lv': info.fill, '--lv-text': info.css } }, [
         el('p', {
-          className: 'muted',
-          text: z.isEstimate
-            ? `${z.road} · Lâmina estimada pela chuva (não é medição): ~${z.depthCm} cm. ${z.route}`
-            : `${z.road} · Lâmina relatada: ${z.depthCm} cm. ${z.route}`,
-          style: { marginTop: '4px' }
-        })
+          className: 'row-kicker',
+          text: z.isEstimate ? `${info.label} · ~${z.depthCm} cm estimados` : `${info.label} · ${z.depthCm} cm relatados`
+        }),
+        el('h3', { text: z.name }),
+        el('p', { text: z.route })
       ])
     );
   });
@@ -705,9 +743,9 @@ function switchTab(tabName) {
 function updateReportCoordsPreview() {
   const preview = document.getElementById('report-coords-preview');
   if (state.pendingReportCoords) {
-    preview.textContent = `Local marcado: ${state.pendingReportCoords.lat}, ${state.pendingReportCoords.lon}`;
+    preview.textContent = `Marcado: ${fmt(state.pendingReportCoords.lat, 5)}, ${fmt(state.pendingReportCoords.lon, 5)}`;
   } else {
-    preview.textContent = `Local padrão: ${state.location.name} (${state.location.lat.toFixed(3)}, ${state.location.lon.toFixed(3)})`;
+    preview.textContent = `Sem marcação: usamos o centro de ${state.location.name}`;
   }
 }
 
@@ -815,7 +853,8 @@ function selectFallbackCity(cityKey) {
     lon: city.lon,
     zoom: city.zoom,
     zones: city.zones,
-    isUserGps: false
+    isUserGps: false,
+    chosen: true
   };
   saveUserLocation({ lat: city.lat, lon: city.lon, label: city.name, isUserGps: false });
 

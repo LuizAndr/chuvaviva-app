@@ -5,130 +5,104 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://tilecache.rainviewer.com; connect-src 'self' __CSP_API_ORIGINS__ https://api.open-meteo.com https://flood-api.open-meteo.com https://api.rainviewer.com https://api.bigdatacloud.net https://apiprevmet3.inmet.gov.br; object-src 'none'; base-uri 'self';" />
   <meta name="description" content="ChuvaViva: aplicativo móvel open source com mapa real, previsão baseada em chuvas anteriores e monitoramento de alagamentos em tempo real." />
-  <meta name="theme-color" content="#0f766e" />
-  <title>ChuvaViva — Monitoramento de Alagamentos em Tempo Real</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath d='M32 10l15 15a21 21 0 1 1-30 0z' fill='%23fff'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#0d4d8c" />
+  <title>ChuvaViva · chuva e alagamentos no mapa</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230d4d8c'/%3E%3Cg stroke='%23fff' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M22 14l-6 16M38 14l-6 16M30 34l-6 16M46 34l-6 16'/%3E%3C/g%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Clean Top Bar (low clutter; primary actions stay in thumb zone) -->
     <header class="app-header">
       <div class="header-top">
         <div class="brand">
-          <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-            </svg>
-          </div>
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3 5.5 10M14 3l-2.5 7M11 13l-2.5 7M17 13l-2.5 7"/>
+          </svg>
           <div class="brand-text">
-            <h1>ChuvaViva</h1>
+            <h1>chuvaviva</h1>
             <p class="live-meta">
               <span id="live-dot" class="dot" aria-hidden="true"></span>
-              <span id="sync-status">Conectando sensores...</span>
+              <span id="sync-status">Carregando dados…</span>
             </p>
           </div>
         </div>
 
-        <button id="header-location-btn" class="location-pill" type="button" aria-label="Atualizar usando minha localização">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
-          </svg>
-          <span id="header-location-label">Ativar GPS</span>
+        <button id="header-location-btn" class="location-btn" type="button" aria-label="Trocar localização">
+          <span id="header-location-label">Escolher local</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
       </div>
 
-      <!-- Discreet Offline Strip -->
       <div id="offline-banner" class="offline-strip hidden" role="status" aria-live="polite">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>
-        </svg>
-        <span>Sem conexão · exibindo últimos dados salvos. Seus rascunhos estão preservados.</span>
+        Sem internet. Mostrando os últimos dados salvos; o rascunho do seu relato continua guardado.
       </div>
     </header>
 
     <main class="app-main">
-      <!-- Contextual Location Activation Card (shown until user shares GPS) -->
-      <section id="location-prompt" class="location-prompt-card" aria-label="Ativar monitoramento na sua localização">
-        <div class="location-prompt-copy">
-          <strong>Ver alagamentos perto de você</strong>
-          <p class="muted">Ative sua localização para acompanhar chuva, radar e pontos de risco em tempo real na sua região.</p>
-        </div>
-        <div class="location-prompt-actions">
-          <button id="prompt-gps-btn" class="btn-primary touch-target" type="button">Usar minha localização</button>
-          <button id="prompt-manual-btn" class="btn-secondary touch-target" type="button">Outra cidade</button>
+      <section id="location-prompt" class="notice" aria-label="Usar sua localização">
+        <p>Para ver os pontos perto de você, use o GPS ou escolha uma cidade.</p>
+        <div class="notice-actions">
+          <button id="prompt-gps-btn" class="btn-primary touch-target" type="button">Usar GPS</button>
+          <button id="prompt-manual-btn" class="btn-text touch-target" type="button">Escolher cidade</button>
         </div>
       </section>
 
-      <!-- Human-friendly Error State Banner -->
-      <div id="error-state" class="error-card hidden" role="alert">
-        <div class="error-copy">
-          <strong>Não foi possível atualizar os sensores agora</strong>
-          <p id="error-message" class="muted">Verifique sua conexão e tente novamente em instantes.</p>
+      <div id="error-state" class="notice notice-error hidden" role="alert">
+        <div>
+          <strong>Sem dados novos agora</strong>
+          <p id="error-message">Verifique sua conexão e tente de novo.</p>
         </div>
-        <button id="retry-btn" class="btn-secondary touch-target" type="button">Tentar novamente</button>
+        <button id="retry-btn" class="btn-text touch-target" type="button">Tentar de novo</button>
       </div>
 
-      <!-- ==================== TAB 1: MAPA ==================== -->
+      <!-- Mapa -->
       <section id="panel-map" class="panel is-active" aria-label="Mapa de alagamentos">
-        <!-- KPI Cards (with Skeleton State) -->
-        <div id="kpi-skeleton" class="kpi-grid hidden" aria-hidden="true">
-          <div class="kpi-card"><div class="skeleton sk-label"></div><div class="skeleton sk-val"></div></div>
-          <div class="kpi-card"><div class="skeleton sk-label"></div><div class="skeleton sk-val"></div></div>
-          <div class="kpi-card"><div class="skeleton sk-label"></div><div class="skeleton sk-val"></div></div>
+        <div id="kpi-skeleton" class="status-band status-skeleton hidden" aria-hidden="true">
+          <div class="skeleton sk-title"></div>
+          <div class="skeleton sk-sub"></div>
         </div>
-        <div id="kpi-grid" class="kpi-grid">
-          <div class="kpi-card">
-            <span class="kpi-label">Chuva atual</span>
-            <strong id="kpi-rain" class="kpi-value">-- mm/h</strong>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Vazão fluvial</span>
-            <strong id="kpi-discharge" class="kpi-value">-- m³/s</strong>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Risco geral</span>
-            <strong id="kpi-risk" class="kpi-value">--</strong>
-          </div>
-        </div>
+        <section id="kpi-grid" class="status-band" data-level="normal" aria-live="polite">
+          <p class="status-line">
+            <strong id="kpi-risk">--</strong>
+            <span id="kpi-risk-detail"></span>
+          </p>
+          <dl class="readings">
+            <div>
+              <dt>Chuva agora</dt>
+              <dd id="kpi-rain">--</dd>
+            </div>
+            <div>
+              <dt>Vazão do rio</dt>
+              <dd id="kpi-discharge">--</dd>
+            </div>
+          </dl>
+        </section>
 
-        <!-- Real Leaflet Interactive Map with Thumb-Zone FAB Controls -->
-        <div class="map-card">
-          <div id="leaflet-map" role="application" aria-label="Mapa interativo de pontos de alagamento"></div>
+        <div class="map-wrap">
+          <div id="leaflet-map" role="application" aria-label="Mapa com os pontos de alagamento"></div>
 
-          <!-- Bottom-right Thumb Zone Action Cluster (all >= 48x48dp, 8px gap) -->
-          <div class="map-fab-cluster" role="group" aria-label="Controles do mapa">
-            <button id="radar-toggle" class="fab-pill is-active" type="button" aria-pressed="true" aria-label="Alternar camada de radar de chuva">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6a6 6 0 1 0 6 6"/><path d="M12 12l7-7"/>
-              </svg>
-              <span>Radar</span>
+          <div class="map-controls" role="group" aria-label="Controles do mapa">
+            <button id="radar-toggle" class="map-btn is-active" type="button" aria-pressed="true" aria-label="Mostrar ou esconder o radar de chuva">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6a6 6 0 1 0 6 6"/><path d="M12 12l7-7"/></svg>
             </button>
-            <button id="basemap-toggle" class="fab-icon" type="button" aria-label="Trocar estilo de mapa">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
-              </svg>
+            <button id="basemap-toggle" class="map-btn" type="button" aria-label="Alternar mapa de ruas e satélite">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
             </button>
-            <button id="refresh-btn" class="fab-icon" type="button" aria-label="Atualizar dados meteorológicos">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-              </svg>
+            <button id="refresh-btn" class="map-btn" type="button" aria-label="Atualizar dados de chuva">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             </button>
-            <button id="gps-btn" class="fab-primary" type="button" aria-label="Centralizar na minha localização GPS">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
-              </svg>
+            <button id="gps-btn" class="map-btn map-btn-strong" type="button" aria-label="Centralizar no meu GPS">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
             </button>
           </div>
 
           <div id="pick-banner" class="pick-banner hidden" role="status">
-            <span>Toque na rua do mapa para marcar o local</span>
+            <span>Toque no mapa onde está alagado</span>
             <button id="cancel-pick" type="button">Cancelar</button>
           </div>
         </div>
 
-        <!-- Risk Filter Chips (>= 48px touch height, 8px spacing) -->
-        <div class="chip-row" role="group" aria-label="Filtrar regiões por nível de risco">
+        <div class="filter-tabs" role="group" aria-label="Filtrar por nível de risco">
           <button class="chip is-active" data-filter="all" type="button">Todos</button>
           <button class="chip" data-filter="emergencia" type="button">Emergência</button>
           <button class="chip" data-filter="alerta" type="button">Alerta</button>
@@ -136,53 +110,45 @@
           <button class="chip" data-filter="normal" type="button">Normal</button>
         </div>
 
-        <!-- Historical Rainfall Flood Risk Prediction Card -->
-        <section id="prediction-card" class="prediction-card" aria-label="Previsão de alagamento baseada em chuvas anteriores">
-          <div class="section-head">
-            <h2>Previsão · Chuvas anteriores (5 dias)</h2>
-            <span id="pred-badge" class="badge">--%</span>
+        <section class="block" aria-labelledby="zones-title">
+          <div class="block-head">
+            <h2 id="zones-title">Pontos monitorados</h2>
+            <span id="zone-count" class="count">0 pontos</span>
           </div>
-          <div class="pred-metrics">
-            <div>
-              <span class="kpi-label">Acumulado 5d</span>
-              <strong id="pred-5d" class="mono">-- mm</strong>
-            </div>
-            <div>
-              <span class="kpi-label">Saturação solo</span>
-              <strong id="pred-sat" class="mono">--%</strong>
-            </div>
-            <div>
-              <span class="kpi-label">Próx. 6h</span>
-              <strong id="pred-6h" class="mono">-- mm</strong>
-            </div>
+          <div id="zone-skeleton" class="rows hidden" aria-hidden="true">
+            <div class="row-skeleton"><div class="skeleton sk-title"></div><div class="skeleton sk-sub"></div></div>
+            <div class="row-skeleton"><div class="skeleton sk-title"></div><div class="skeleton sk-sub"></div></div>
+            <div class="row-skeleton"><div class="skeleton sk-title"></div><div class="skeleton sk-sub"></div></div>
           </div>
-          <div class="sat-track" role="progressbar" aria-label="Índice de saturação do solo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="sat-progressbar">
-            <div id="sat-fill" class="sat-fill"></div>
-          </div>
-          <p id="pred-summary" class="muted">Calculando saturação de drenagem e histórico de chuvas...</p>
+          <div id="zone-list" class="rows"></div>
         </section>
 
-        <!-- Regions Section -->
-        <div class="section-head">
-          <h2>Regiões monitoradas</h2>
-          <span id="zone-count" class="muted mono">0 pontos</span>
-        </div>
-
-        <div id="zone-skeleton" class="stack hidden" aria-hidden="true">
-          <div class="zone-skeleton-card"><div class="skeleton sk-title"></div><div class="skeleton sk-sub"></div></div>
-          <div class="zone-skeleton-card"><div class="skeleton sk-title"></div><div class="skeleton sk-sub"></div></div>
-          <div class="zone-skeleton-card"><div class="skeleton sk-title"></div><div class="skeleton sk-sub"></div></div>
-        </div>
-
-        <div id="zone-list" class="stack"></div>
+        <section id="prediction-card" class="block" aria-labelledby="pred-title">
+          <div class="block-head">
+            <h2 id="pred-title">Chance de alagar nas próximas 6 h</h2>
+          </div>
+          <p class="pred-headline">
+            <strong id="pred-badge">--</strong>
+          </p>
+          <div class="sat-track" role="progressbar" aria-label="Solo encharcado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="sat-progressbar">
+            <div id="sat-fill" class="sat-fill"></div>
+          </div>
+          <div class="sat-scale" aria-hidden="true"><span>solo seco</span><span>encharcado</span></div>
+          <dl class="readings readings-3">
+            <div><dt>Chuva em 5 dias</dt><dd id="pred-5d">--</dd></div>
+            <div><dt>Solo encharcado</dt><dd id="pred-sat">--</dd></div>
+            <div><dt>Prevista 6 h</dt><dd id="pred-6h">--</dd></div>
+          </dl>
+          <p id="pred-summary" class="fine">Calculando com a chuva dos últimos dias…</p>
+        </section>
       </section>
 
-      <!-- ==================== TAB 2: ALERTAS ==================== -->
+      <!-- Alertas -->
       <section id="panel-alerts" class="panel" aria-label="Alertas e previsão de chuva">
-        <div class="card">
-          <div class="section-head">
-            <h2>Previsão horária (12h)</h2>
-            <span id="peak-rain" class="badge">Pico: --</span>
+        <section class="block" aria-labelledby="hourly-title">
+          <div class="block-head">
+            <h2 id="hourly-title">Chuva nas próximas 12 h</h2>
+            <span id="peak-rain" class="count">--</span>
           </div>
           <div id="hourly-skeleton" class="hourly-bars hidden" aria-hidden="true">
             <div class="skeleton sk-bar"></div><div class="skeleton sk-bar"></div><div class="skeleton sk-bar"></div>
@@ -191,76 +157,95 @@
             <div class="skeleton sk-bar"></div><div class="skeleton sk-bar"></div><div class="skeleton sk-bar"></div>
           </div>
           <div id="hourly-chart" class="hourly-bars"></div>
-        </div>
+          <p class="fine chart-legend"><span class="legend-line" aria-hidden="true"></span> acima da linha: chuva forte (10 mm/h ou mais)</p>
+        </section>
 
-        <div class="emergency-row">
-          <a href="tel:199" class="emergency-card" aria-label="Ligar para Defesa Civil, telefone 199">
-            <div>
-              <span class="muted">Defesa Civil</span>
-              <span class="em-sub">Emergência 24h</span>
-            </div>
-            <strong>199</strong>
-          </a>
-          <a href="tel:193" class="emergency-card" aria-label="Ligar para Corpo de Bombeiros, telefone 193">
-            <div>
-              <span class="muted">Bombeiros</span>
-              <span class="em-sub">Resgate</span>
-            </div>
-            <strong>193</strong>
-          </a>
-        </div>
+        <section class="block" aria-labelledby="phones-title">
+          <div class="block-head">
+            <h2 id="phones-title">Em emergência, ligue</h2>
+          </div>
+          <div class="phones">
+            <a href="tel:199" class="phone" aria-label="Ligar para a Defesa Civil, 199">
+              <strong>199</strong>
+              <span>Defesa Civil<small>24 horas</small></span>
+            </a>
+            <a href="tel:193" class="phone" aria-label="Ligar para o Corpo de Bombeiros, 193">
+              <strong>193</strong>
+              <span>Bombeiros<small>resgate</small></span>
+            </a>
+          </div>
+        </section>
 
-        <!-- Official INMET / Civil Defense Alerts -->
-        <div class="section-head">
-          <h2>Avisos oficiais (INMET / Defesa Civil)</h2>
-          <span id="official-count" class="muted mono">0</span>
-        </div>
-        <div id="official-alerts-list" class="stack"></div>
+        <section class="block" aria-labelledby="official-title">
+          <div class="block-head">
+            <h2 id="official-title">Avisos do INMET</h2>
+            <span id="official-count" class="count">0</span>
+          </div>
+          <div id="official-alerts-list" class="rows"></div>
+        </section>
 
-        <div class="section-head">
-          <h2>Pontos em alerta e relatos ativos</h2>
-          <span id="alert-count" class="muted mono">0</span>
-        </div>
-        <div id="alerts-list" class="stack"></div>
+        <section class="block" aria-labelledby="active-title">
+          <div class="block-head">
+            <h2 id="active-title">Pontos em alerta e relatos</h2>
+            <span id="alert-count" class="count">0</span>
+          </div>
+          <div id="alerts-list" class="rows"></div>
+        </section>
+
       </section>
 
-      <!-- ==================== TAB 3: REPORTAR ==================== -->
+      <!-- Reportar -->
       <section id="panel-report" class="panel" aria-label="Reportar alagamento">
-        <form id="report-form" class="card form-stack" novalidate>
+        <form id="report-form" class="form-stack" novalidate>
           <div class="form-header">
-            <h2>Reportar alagamento</h2>
-            <span id="draft-badge" class="draft-badge hidden">Rascunho salvo</span>
+            <h2>Avisar sobre um alagamento</h2>
+            <span id="draft-badge" class="draft-badge hidden">rascunho salvo</span>
           </div>
-          <p class="muted">Informe apenas o essencial. Seu relato ajuda motoristas e moradores próximos.</p>
-
-          <div class="coord-row">
-            <button id="pick-on-map-btn" class="btn-secondary touch-target" type="button">Marcar no mapa</button>
-            <button id="use-gps-report-btn" class="btn-secondary touch-target" type="button">Usar meu GPS</button>
-          </div>
-          <p id="report-coords-preview" class="coord-caption mono">Local padrão: centro da cidade selecionada</p>
+          <p class="fine">Só o necessário. O relato aparece no mapa para quem passa perto.</p>
 
           <div class="field">
-            <label for="inp-local">Via ou ponto de referência</label>
-            <input id="inp-local" name="local" type="text" autocomplete="street-address" enterkeyhint="next" required minlength="3" placeholder="Ex.: Av. do Estado, altura do nº 3200" aria-describedby="err-local" />
+            <span class="field-label">Onde</span>
+            <div class="coord-row">
+              <button id="pick-on-map-btn" class="btn-secondary touch-target" type="button">Marcar no mapa</button>
+              <button id="use-gps-report-btn" class="btn-secondary touch-target" type="button">Usar meu GPS</button>
+            </div>
+            <p id="report-coords-preview" class="coord-caption">Sem marcação: usamos o centro da cidade</p>
+          </div>
+
+          <div class="field">
+            <label for="inp-local">Rua ou ponto de referência</label>
+            <input id="inp-local" name="local" type="text" autocomplete="street-address" enterkeyhint="next" required minlength="3" placeholder="Av. do Estado, perto do nº 3200" aria-describedby="err-local" />
             <span id="err-local" class="field-error" role="alert"></span>
           </div>
 
           <div class="field">
             <label for="inp-bairro">Bairro</label>
-            <input id="inp-bairro" name="bairro" type="text" autocomplete="address-level3" enterkeyhint="next" required minlength="2" placeholder="Ex.: Mooca" aria-describedby="err-bairro" />
+            <input id="inp-bairro" name="bairro" type="text" autocomplete="address-level3" enterkeyhint="next" required minlength="2" placeholder="Mooca" aria-describedby="err-bairro" />
             <span id="err-bairro" class="field-error" role="alert"></span>
           </div>
 
           <fieldset class="depth-group">
-            <legend>Altura estimada da água</legend>
-            <label class="radio-row"><input type="radio" name="depth" value="18" /> <span><strong>Tornozelo</strong> · cerca de 15 cm</span></label>
-            <label class="radio-row"><input type="radio" name="depth" value="40" checked /> <span><strong>Meia roda</strong> · cerca de 40 cm</span></label>
-            <label class="radio-row"><input type="radio" name="depth" value="72" /> <span><strong>Intransitável</strong> · acima de 65 cm</span></label>
+            <legend>Até onde chega a água</legend>
+            <label class="depth-opt">
+              <input type="radio" name="depth" value="18" />
+              <span class="gauge" aria-hidden="true"><i class="g-low"></i></span>
+              <span><strong>Tornozelo</strong>uns 15 cm</span>
+            </label>
+            <label class="depth-opt">
+              <input type="radio" name="depth" value="40" checked />
+              <span class="gauge" aria-hidden="true"><i class="g-mid"></i></span>
+              <span><strong>Meia roda</strong>uns 40 cm</span>
+            </label>
+            <label class="depth-opt">
+              <input type="radio" name="depth" value="72" />
+              <span class="gauge" aria-hidden="true"><i class="g-high"></i></span>
+              <span><strong>Não dá pra passar</strong>mais de 65 cm</span>
+            </label>
           </fieldset>
 
           <div class="field">
-            <label for="inp-notes">Observações (opcional)</label>
-            <textarea id="inp-notes" name="notes" rows="2" enterkeyhint="done" placeholder="Ex.: Correnteza forte na faixa da direita."></textarea>
+            <label for="inp-notes">Algo mais? <span class="optional">opcional</span></label>
+            <textarea id="inp-notes" name="notes" rows="2" enterkeyhint="done" placeholder="Correnteza forte na faixa da direita"></textarea>
           </div>
 
           <button id="submit-report-btn" class="btn-primary touch-target" type="submit">Publicar no mapa</button>
@@ -268,31 +253,29 @@
       </section>
     </main>
 
-    <!-- Bottom Sheet Backdrop + Zone Detail Bottom Sheet (Thumb Zone) -->
+    <!-- Detalhe do ponto -->
     <div id="sheet-backdrop" class="sheet-backdrop hidden" aria-hidden="true"></div>
     <article id="zone-sheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="detail-title">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="detail-head">
         <div>
-          <span id="detail-badge" class="badge">Alerta</span>
+          <span id="detail-badge" class="level-tag">Alerta</span>
           <h2 id="detail-title">Ponto selecionado</h2>
-          <p id="detail-sub" class="muted">--</p>
+          <p id="detail-sub" class="fine">--</p>
         </div>
-        <button id="close-sheet" class="icon-btn" type="button" aria-label="Fechar painel de detalhes">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <path d="M18 6 6 18M6 6l12 12"/>
-          </svg>
+        <button id="close-sheet" class="icon-btn" type="button" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <div class="detail-metrics">
-        <div><span>Lâmina</span><strong id="detail-depth">-- cm</strong></div>
-        <div><span>Chuva (1h)</span><strong id="detail-rain">-- mm</strong></div>
-        <div><span>Vazão</span><strong id="detail-flow">-- m³/s</strong></div>
-      </div>
+      <dl class="readings readings-3">
+        <div><dt>Água</dt><dd id="detail-depth">--</dd></div>
+        <div><dt>Chuva (1 h)</dt><dd id="detail-rain">--</dd></div>
+        <div><dt>Vazão</dt><dd id="detail-flow">--</dd></div>
+      </dl>
 
-      <p id="detail-coords" class="muted mono"></p>
       <p id="detail-route" class="route-box">--</p>
+      <p id="detail-coords" class="coord-caption"></p>
 
       <div id="community-vote-row" class="detail-actions hidden">
         <button id="vote-confirm-btn" class="btn-secondary touch-target" type="button">Ainda alagado</button>
@@ -300,12 +283,12 @@
       </div>
 
       <div class="detail-actions">
-        <button id="watch-btn" class="btn-primary touch-target" type="button">Monitorar ponto</button>
+        <button id="watch-btn" class="btn-primary touch-target" type="button">Acompanhar ponto</button>
         <button id="notify-btn" class="btn-secondary touch-target" type="button">Ativar alertas</button>
       </div>
     </article>
 
-    <!-- Just-in-Time Contextual Permission Rationale Sheet -->
+    <!-- Pedido de permissão -->
     <div id="perm-backdrop" class="sheet-backdrop hidden" aria-hidden="true"></div>
     <div id="permission-modal" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="perm-title">
       <div class="sheet-handle" aria-hidden="true"></div>
@@ -317,53 +300,41 @@
       </div>
     </div>
 
-    <!-- Location Switcher Bottom Sheet (GPS primary + fallback cities) -->
+    <!-- Escolha de local -->
     <div id="loc-backdrop" class="sheet-backdrop hidden" aria-hidden="true"></div>
     <div id="location-sheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="loc-sheet-title">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="detail-head">
-        <div>
-          <h2 id="loc-sheet-title">Sua localização</h2>
-          <p class="muted">Atualize pelo GPS ou escolha uma região de referência.</p>
-        </div>
-        <button id="close-loc-sheet" class="icon-btn" type="button" aria-label="Fechar seletor de localização">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <path d="M18 6 6 18M6 6l12 12"/>
-          </svg>
+        <h2 id="loc-sheet-title">Onde você está?</h2>
+        <button id="close-loc-sheet" class="icon-btn" type="button" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
-      <button id="sheet-gps-btn" class="btn-primary touch-target" type="button">Atualizar pela minha localização atual</button>
-      <div class="loc-fallback-list" role="group" aria-label="Cidades de referência">
-        <button class="loc-city-btn" data-city="sp" type="button">São Paulo, SP</button>
-        <button class="loc-city-btn" data-city="poa" type="button">Porto Alegre, RS</button>
-        <button class="loc-city-btn" data-city="rj" type="button">Rio de Janeiro, RJ</button>
-        <button class="loc-city-btn" data-city="rec" type="button">Recife, PE</button>
-        <button class="loc-city-btn" data-city="bh" type="button">Belo Horizonte, MG</button>
+      <button id="sheet-gps-btn" class="btn-primary touch-target" type="button">Usar minha localização</button>
+      <p class="fine">Ou escolha uma cidade:</p>
+      <div class="loc-fallback-list" role="group" aria-label="Cidades">
+        <button class="loc-city-btn" data-city="sp" type="button">São Paulo<span>SP</span></button>
+        <button class="loc-city-btn" data-city="poa" type="button">Porto Alegre<span>RS</span></button>
+        <button class="loc-city-btn" data-city="rj" type="button">Rio de Janeiro<span>RJ</span></button>
+        <button class="loc-city-btn" data-city="rec" type="button">Recife<span>PE</span></button>
+        <button class="loc-city-btn" data-city="bh" type="button">Belo Horizonte<span>MG</span></button>
       </div>
     </div>
 
-    <!-- Snackbar / Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <!-- Bottom Navigation (3 Predictable Destinations, >= 52px Touch Height) -->
     <nav class="bottom-nav" aria-label="Navegação principal">
       <button class="nav-item is-active" data-tab="map" type="button" aria-current="page">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
-        </svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
         <span>Mapa</span>
       </button>
       <button class="nav-item" data-tab="alerts" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-        </svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span>Alertas</span>
       </button>
       <button class="nav-item" data-tab="report" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
-        </svg>
-        <span>Reportar</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Avisar</span>
       </button>
     </nav>
   </div>

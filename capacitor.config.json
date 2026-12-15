@@ -10,11 +10,11 @@
   "plugins": {
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#0f766e"
+      "backgroundColor": "#0d4d8c"
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_water",
-      "iconColor": "#0f766e"
+      "iconColor": "#0d4d8c"
     }
   }
 }
