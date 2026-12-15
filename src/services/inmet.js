@@ -1,26 +1,13 @@
 /**
- * Avisos oficiais do INMET buscados direto pelo app (sem servidor do ChuvaViva).
- * No Android usa o HTTP nativo do Capacitor, que não sofre bloqueio de CORS
- * e sai pela conexão do próprio aparelho (no Brasil, aceita pelo INMET).
+ * Avisos oficiais do INMET buscados direto pelo navegador (sem servidor do ChuvaViva).
+ * O INMET costuma recusar acessos de fora do Brasil; aqui a consulta sai do aparelho da pessoa.
  */
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { INMET_ACTIVE_ALERTS_URL, selectAlertsForPoint } from '../../shared/inmet-core.js';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 let cache = { fetchedAt: 0, payload: null };
 
 async function fetchPayload() {
-  if (Capacitor.isNativePlatform()) {
-    const res = await CapacitorHttp.get({
-      url: INMET_ACTIVE_ALERTS_URL,
-      headers: { Accept: 'application/json' },
-      connectTimeout: 8000,
-      readTimeout: 12000
-    });
-    if (res.status < 200 || res.status >= 300) throw new Error(`INMET HTTP ${res.status}`);
-    return typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
-  }
-
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   try {

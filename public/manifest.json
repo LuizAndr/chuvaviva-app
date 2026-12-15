@@ -2,7 +2,7 @@
   "name": "ChuvaViva · chuva e alagamentos no mapa",
   "short_name": "ChuvaViva",
   "description": "Mapa de chuva e pontos de alagamento, com avisos do INMET e relatos de quem está na rua.",
-  "start_url": "./index.html",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#eef1f3",
@@ -10,9 +10,21 @@
   "lang": "pt-BR",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='30' fill='%230d4d8c'/%3E%3Cg stroke='%23fff' stroke-width='18' stroke-linecap='round'%3E%3Cpath d='M66 42l-18 48M114 42l-18 48M90 102l-18 48M138 102l-18 48'/%3E%3C/g%3E%3C/svg%3E",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml"
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ]
+  ],
+  "scope": "./"
 }

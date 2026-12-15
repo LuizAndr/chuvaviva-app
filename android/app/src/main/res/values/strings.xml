@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">ChuvaViva</string>
-    <string name="title_activity_main">ChuvaViva</string>
-    <string name="package_name">io.github.luizandr.chuvaviva</string>
-    <string name="custom_url_scheme">io.github.luizandr.chuvaviva</string>
-</resources>

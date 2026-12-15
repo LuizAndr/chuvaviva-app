@@ -26,11 +26,10 @@ import {
   clearReportDraft
 } from './services/storage.js';
 import {
-  initNativeChrome,
   getCurrentPositionSafe,
   requestAlertPermissions,
   sendFloodNotification
-} from './services/native.js';
+} from './services/device.js';
 
 function createInitialLocation() {
   const saved = loadSavedLocation();
@@ -1126,7 +1125,6 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 }
 
 // Boot
-initNativeChrome();
 restoreDraft();
 updateOfflineUI();
 updateLocationHeaderUI();

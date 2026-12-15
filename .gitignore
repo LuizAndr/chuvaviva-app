@@ -1,16 +1,11 @@
 # Dependencies & Build Outputs
 node_modules/
 dist/
-android/app/build/
-android/build/
-android/.gradle/
-android/local.properties
 
 # Secrets, Keystores & Signing (NEVER COMMIT)
 .env
 .env.*
 !.env.example
-android/key.properties
 *.jks
 *.keystore
 *.p12
