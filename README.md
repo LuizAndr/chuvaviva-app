@@ -1,6 +1,6 @@
 # ChuvaViva
 
-[![Licença MIT](https://img.shields.io/badge/license-MIT-0f766e.svg)](LICENSE)
+[![Licença MIT](https://img.shields.io/badge/license-MIT-0d4d8c.svg)](LICENSE)
 [![GitHub Pages](https://github.com/LuizAndr/chuvaviva-app/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/LuizAndr/chuvaviva-app/actions/workflows/deploy-pages.yml)
 
 Projeto pessoal de [@LuizAndr](https://github.com/LuizAndr), open source, para acompanhar chuva e risco de alagamento no mapa. Funciona como PWA e como app Android (via Capacitor), com uma API opcional em Node.js para relatos colaborativos.
