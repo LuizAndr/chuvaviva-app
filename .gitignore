@@ -18,7 +18,7 @@ android/key.properties
 google-services.json
 
 # Runtime Databases & Logs
-data/
+/data/
 *.db
 *.db-wal
 *.db-shm

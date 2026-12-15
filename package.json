@@ -3,7 +3,26 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "ChuvaViva — Monitoramento de alagamentos em tempo real com mapa interativo e suporte Android (Google Play Store)",
+  "license": "MIT",
+  "description": "Aplicativo móvel open source (Android/PWA) e API segura para monitoramento de alagamentos em tempo real com mapa OpenStreetMap, radar de chuva e previsão por chuvas anteriores.",
+  "homepage": "https://luizandr.github.io/chuvaviva-app/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LuizAndr/chuvaviva-app.git"
+  },
+  "bugs": {
+    "url": "https://github.com/LuizAndr/chuvaviva-app/issues"
+  },
+  "keywords": [
+    "flood-monitoring",
+    "open-source",
+    "pwa",
+    "android",
+    "capacitor",
+    "openstreetmap",
+    "leaflet",
+    "open-meteo"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",

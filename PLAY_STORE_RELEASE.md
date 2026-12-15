@@ -4,7 +4,7 @@ Este projeto já está configurado com **Capacitor + Android SDK 35**, permissõ
 
 ## 1. Gerar chave de assinatura de upload (uma única vez)
 
-No diretório raiz do projeto (`/home/antigravity/chuvaviva-app`), execute:
+No diretório raiz do projeto, execute:
 
 ```bash
 keytool -genkey -v \

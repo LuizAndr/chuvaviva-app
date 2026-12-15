@@ -130,6 +130,15 @@ export async function fetchHydroPrediction(lat, lon, historicalHotspots = []) {
     };
   } catch {
     clearTimeout(timer);
+    const fallbackHotspots = historicalHotspots.map((h) => {
+      const localProb = Math.min(99, Math.round(Math.min(35, h.incidentCount * 10)));
+      return {
+        ...h,
+        predictedProbabilityPct: localProb,
+        predictedLevel:
+          localProb >= 75 ? 'emergencia' : localProb >= 50 ? 'alerta' : localProb >= 25 ? 'atencao' : 'normal'
+      };
+    });
     return {
       status: 'error',
       currentRain: 0,
@@ -143,8 +152,8 @@ export async function fetchHydroPrediction(lat, lon, historicalHotspots = []) {
         riverAnomalyRatio: 1,
         probabilityPct: 0,
         predictedLevel: 'normal',
-        summary: 'Previsão indisponível temporariamente.',
-        predictedHotspots: []
+        summary: 'Previsão meteorológica indisponível temporariamente; exibindo histórico local.',
+        predictedHotspots: fallbackHotspots
       },
       updatedAt: new Date().toISOString()
     };

@@ -1,6 +1,13 @@
 # ChuvaViva — Monitoramento de Alagamentos em Tempo Real
 
-Aplicativo móvel **open source** (Android via Capacitor + PWA) e API leve em Node.js para monitoramento de regiões de alagamento, radar de chuva ao vivo, previsão baseada nas chuvas anteriores (5 dias) e relatos colaborativos validados pela comunidade.
+[![Licença MIT](https://img.shields.io/badge/license-MIT-0f766e.svg)](LICENSE)
+[![GitHub Pages](https://github.com/LuizAndr/chuvaviva-app/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/LuizAndr/chuvaviva-app/actions/workflows/deploy-pages.yml)
+
+Aplicativo móvel **open source** (Android via Capacitor + PWA) e API leve em Node.js para monitoramento de alagamentos em tempo real, radar de chuva ao vivo, previsão baseada nas chuvas anteriores (5 dias) e relatos colaborativos validados pela comunidade.
+
+> **Acesse online (PWA):** https://luizandr.github.io/chuvaviva-app/
+>
+> A versão hospedada no GitHub Pages funciona em modo **standalone** (mapa OpenStreetMap, satélite Esri, radar Doppler RainViewer e previsão hidrológica de 5 dias via Open-Meteo). Para habilitar relatos compartilhados entre usuários e avisos oficiais do INMET, hospede a API em `server/` e configure `VITE_API_BASE_URL`.
 
 ## Funcionalidades
 
@@ -14,10 +21,12 @@ Aplicativo móvel **open source** (Android via Capacitor + PWA) e API leve em No
 
 ```text
 chuvaviva-app/
+├── .github/workflows/      # Deploy automático do PWA no GitHub Pages + testes da API
 ├── src/                    # Frontend mobile (Vite + Leaflet + Capacitor)
 │   ├── data/cities.js      # Bacias de referência (SP, POA, RJ, REC, BH)
 │   └── services/           # Telemetria, previsão, localização, storage e plugins nativos
-├── server/                 # API REST em Node.js 22 + SQLite nativo (zero deps externas)
+├── public/                 # Manifesto PWA e Service Worker (offline-first)
+├── server/                 # API REST em Node.js 22+ e SQLite nativo (zero deps externas)
 │   ├── db.js               # Queries parametrizadas, DTOs LGPD e grade histórica
 │   ├── security.js         # CORS restrito, rate limiting, HMAC-IP, headers OWASP
 │   └── services/           # Coletor INMET + motor preditivo de 5 dias
