@@ -86,20 +86,20 @@ VITE_API_BASE_URL=https://<DOMAIN>   # ex.: https://129-151-10-20.sslip.io
 E gere o app de novo:
 
 ```bash
-npm run android:bundle   # ou npm run build para a versão web
+npm run build
 ```
 
-O endereço é embutido no app e adicionado automaticamente à Content-Security-Policy.
+O endereço é embutido no app e adicionado automaticamente à Content-Security-Policy. No GitHub Pages, configure `VITE_API_BASE_URL` no passo de build do workflow `deploy-pages.yml`.
 
 ## Variáveis de ambiente do servidor
 
 | Variável | Para que serve | Padrão |
 |---|---|---|
 | `IP_HASH_SALT` | Salt do HMAC que anonimiza IPs (obrigatório em produção, ≥ 32 caracteres) | — |
-| `ALLOWED_ORIGINS` | Origens que podem chamar a API pelo navegador. O app Android usa `https://localhost` | origens de desenvolvimento |
+| `ALLOWED_ORIGINS` | Origens que podem chamar a API pelo navegador (ex.: `https://luizandr.github.io`) | origens de desenvolvimento |
 | `TRUST_PROXY` | `true` quando há proxy reverso na frente (Fly.io, Caddy, Nginx) | `false` |
 | `ENABLE_INMET_SYNC` | Liga a leitura dos avisos do INMET | `true` |
 | `DB_PATH` | Caminho do banco SQLite | `./data/chuvaviva.db` |
 | `HOST` / `PORT` | Endereço de escuta | `127.0.0.1` / `8787` |
 
-Se você também publicar a versão web (PWA) em um domínio, acrescente esse domínio em `ALLOWED_ORIGINS`.
+O app publicado no GitHub Pages chama a API a partir de `https://luizandr.github.io`, então essa origem precisa estar em `ALLOWED_ORIGINS`.

@@ -12,7 +12,7 @@ services:
       DB_PATH: /app/data/chuvaviva.db
       TRUST_PROXY: "true"
       ENABLE_INMET_SYNC: "true"
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-capacitor://localhost,https://localhost}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://luizandr.github.io}
       IP_HASH_SALT: ${IP_HASH_SALT:?Defina IP_HASH_SALT em deploy/.env}
     volumes:
       - chuvaviva_data:/app/data

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chuvaviva-v4';
+const CACHE_NAME = 'chuvaviva-v5';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -43,4 +43,15 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(caches.match(req).then((res) => res || fetch(req)));
+});
+
+// Tocar na notificação de alagamento abre (ou traz para frente) o app
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      if (wins.length) return wins[0].focus();
+      return self.clients.openWindow(self.registration.scope);
+    })
+  );
 });

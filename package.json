@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "ChuvaViva — projeto pessoal open source para acompanhar chuva e alagamentos no mapa (PWA + Android)",
+  "description": "ChuvaViva — projeto pessoal open source para acompanhar chuva e alagamentos no mapa (app web / PWA)",
   "author": "Luiz Andrade (https://github.com/LuizAndr)",
   "homepage": "https://luizandr.github.io/chuvaviva-app/",
   "repository": {
@@ -18,8 +18,6 @@
     "flood-monitoring",
     "open-source",
     "pwa",
-    "android",
-    "capacitor",
     "openstreetmap",
     "leaflet",
     "open-meteo"
@@ -32,21 +30,12 @@
     "build": "vite build",
     "preview": "vite preview",
     "server": "node server/index.js",
-    "test:api": "node --test server/server.test.js server/inmet-core.test.js",
-    "cap:sync": "npm run build && npx cap sync android",
-    "android:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug",
-    "android:bundle": "npm run cap:sync && cd android && ./gradlew bundleRelease"
+    "test:api": "node --test server/server.test.js server/inmet-core.test.js"
   },
   "dependencies": {
-    "@capacitor/android": "^7.4.0",
-    "@capacitor/core": "^7.4.0",
-    "@capacitor/geolocation": "^7.1.0",
-    "@capacitor/local-notifications": "^7.0.0",
-    "@capacitor/status-bar": "^7.0.0",
     "leaflet": "^1.9.4"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.4.0",
     "vite": "^6.2.0"
   }
 }

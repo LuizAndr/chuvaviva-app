@@ -2,8 +2,6 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 
 const DEFAULT_ORIGINS = [
-  'capacitor://localhost',
-  'https://localhost',
   'http://localhost',
   'http://localhost:5173',
   'http://127.0.0.1:5173',

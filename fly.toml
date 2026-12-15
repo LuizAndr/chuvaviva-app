@@ -13,7 +13,7 @@ primary_region = "gru"
   DB_PATH = "/app/data/chuvaviva.db"
   TRUST_PROXY = "true"
   ENABLE_INMET_SYNC = "true"
-  ALLOWED_ORIGINS = "capacitor://localhost,https://localhost"
+  ALLOWED_ORIGINS = "https://luizandr.github.io"
 
 [[mounts]]
   source = "chuvaviva_data"
