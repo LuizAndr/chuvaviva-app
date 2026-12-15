@@ -1,0 +1,17 @@
+name: tmp-check
+on:
+  push:
+    branches: ['claude/project-thread-i6d78c']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Site no ar
+        run: |
+          curl -sI https://luizandr.github.io/chuvaviva-app/ | grep -i -E "^(HTTP|cache-control|last-modified|age)"
+          curl -s https://luizandr.github.io/chuvaviva-app/ | grep -o "<title>[^<]*"
+      - name: CORS do INMET
+        run: |
+          curl -s -m 20 -D - -o body.json -H "Origin: https://luizandr.github.io" https://apiprevmet3.inmet.gov.br/avisos/ativos | grep -i -E "^(HTTP|access-control|content-type|server)" || true
+          head -c 300 body.json; echo
+          curl -s -m 20 -X OPTIONS -D - -o /dev/null -H "Origin: https://luizandr.github.io" -H "Access-Control-Request-Method: GET" https://apiprevmet3.inmet.gov.br/avisos/ativos | grep -i -E "^(HTTP|access-control)" || true
