@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Aplicativo móvel open source (Android/PWA) e API segura para monitoramento de alagamentos em tempo real com mapa OpenStreetMap, radar de chuva e previsão por chuvas anteriores.",
+  "description": "ChuvaViva — projeto pessoal open source para acompanhar chuva e alagamentos no mapa (PWA + Android)",
+  "author": "Luiz Andrade (https://github.com/LuizAndr)",
   "homepage": "https://luizandr.github.io/chuvaviva-app/",
   "repository": {
     "type": "git",
@@ -23,12 +24,15 @@
     "leaflet",
     "open-meteo"
   ],
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "server": "node server/index.js",
-    "test:api": "node --test server/server.test.js",
+    "test:api": "node --test server/server.test.js server/inmet-core.test.js",
     "cap:sync": "npm run build && npx cap sync android",
     "android:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug",
     "android:bundle": "npm run cap:sync && cd android && ./gradlew bundleRelease"

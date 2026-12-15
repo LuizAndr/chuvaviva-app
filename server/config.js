@@ -22,8 +22,8 @@ function parseOrigins(raw) {
 const isProduction = process.env.NODE_ENV === 'production';
 const configuredSalt = process.env.IP_HASH_SALT?.trim();
 
-if (isProduction && (!configuredSalt || configuredSalt.length < 16)) {
-  throw new Error('IP_HASH_SALT deve ser definido via variável de ambiente com pelo menos 16 caracteres em produção.');
+if (isProduction && (!configuredSalt || configuredSalt.length < 32)) {
+  throw new Error('IP_HASH_SALT deve ser definido via variável de ambiente com pelo menos 32 caracteres em produção.');
 }
 
 export const config = {

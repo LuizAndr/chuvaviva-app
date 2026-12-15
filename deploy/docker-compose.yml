@@ -1,0 +1,40 @@
+# API do ChuvaViva + Caddy (HTTPS automático via Let's Encrypt) para uma VM própria.
+# Uso: crie deploy/.env com DOMAIN e IP_HASH_SALT (veja DEPLOY.md) e rode:
+#   docker compose -f deploy/docker-compose.yml up -d --build
+services:
+  api:
+    build: ..
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8787
+      DB_PATH: /app/data/chuvaviva.db
+      TRUST_PROXY: "true"
+      ENABLE_INMET_SYNC: "true"
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-capacitor://localhost,https://localhost}
+      IP_HASH_SALT: ${IP_HASH_SALT:?Defina IP_HASH_SALT em deploy/.env}
+    volumes:
+      - chuvaviva_data:/app/data
+    expose:
+      - "8787"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Defina DOMAIN em deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  chuvaviva_data:
+  caddy_data:
+  caddy_config:

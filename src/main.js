@@ -331,9 +331,11 @@ async function syncTelemetry(showSkeleton = false) {
 
 function hydrateZones() {
   const satPct = state.prediction?.soilSaturationPct || 0;
+  // Reference points: water depth is a rain-based ESTIMATE, not a measurement
   const baseZones = state.location.zones.map((z) => ({
     ...z,
-    source: 'sensor',
+    source: 'estimate',
+    isEstimate: true,
     ...classifyFloodRisk(state.currentRain, state.riverDischarge, z.bias, satPct)
   }));
 
@@ -354,14 +356,23 @@ function hydrateZones() {
   state.zones = [...sharedReports, ...localOnly, ...baseZones];
 }
 
+// Last level notified per watched zone, so a zone that stays in alert does not
+// trigger a new notification on every 3-minute sync.
+const LEVEL_RANK = { normal: 0, atencao: 1, alerta: 2, emergencia: 3 };
+const lastNotifiedLevel = new Map();
+
 function notifyWatchedCriticalZones() {
   state.zones.forEach((z) => {
-    if (state.watched.has(z.id) && (z.level === 'emergencia' || z.level === 'alerta')) {
+    if (!state.watched.has(z.id)) return;
+    const rank = LEVEL_RANK[z.level] ?? 0;
+    const previous = lastNotifiedLevel.get(z.id) ?? 0;
+    if (rank >= LEVEL_RANK.alerta && rank > previous) {
       sendFloodNotification(
         `ChuvaViva · ${levelInfo(z.level).label} em ${z.name}`,
-        `Lâmina estimada de ${z.depthCm} cm. ${z.road}`
+        `${z.isEstimate ? 'Estimativa: lâmina' : 'Lâmina relatada'} de ${z.depthCm} cm. ${z.road}`
       );
     }
+    lastNotifiedLevel.set(z.id, rank);
   });
 }
 
@@ -394,7 +405,7 @@ function renderMapMarkers() {
 
     const pinNode = el('div', {
       className: 'flood-pin',
-      text: `${safeDepth} cm`,
+      text: z.isEstimate ? `~${safeDepth} cm` : `${safeDepth} cm`,
       style: { backgroundColor: info.hex }
     });
     const marker = L.marker([z.lat, z.lon], {
@@ -517,10 +528,13 @@ function renderZoneList() {
             el('span', { className: 'dot', style: { background: info.css }, attrs: { 'aria-hidden': 'true' } }),
             el('span', { text: z.name })
           ]),
-          el('div', { className: 'zone-meta', text: `${z.bairro} · ${z.road}` })
+          el('div', {
+            className: 'zone-meta',
+            text: `${z.bairro} · ${z.road}${z.isEstimate ? ' · estimativa' : ''}`
+          })
         ]),
         el('div', { className: 'zone-stats' }, [
-          el('div', { text: `${z.depthCm} cm` }),
+          el('div', { text: z.isEstimate ? `~${z.depthCm} cm` : `${z.depthCm} cm` }),
           el('div', { className: 'muted', text: `${z.rainMm} mm/h` })
         ])
       ]
@@ -548,8 +562,10 @@ function renderDetailSheet() {
   badge.style.color = info.css;
 
   document.getElementById('detail-title').textContent = z.name;
-  document.getElementById('detail-sub').textContent = `${z.bairro} · ${z.road}`;
-  document.getElementById('detail-depth').textContent = `${z.depthCm} cm`;
+  document.getElementById('detail-sub').textContent = z.isEstimate
+    ? `${z.bairro} · ${z.road} · Estimativa pela chuva, não é medição`
+    : `${z.bairro} · ${z.road}`;
+  document.getElementById('detail-depth').textContent = z.isEstimate ? `~${z.depthCm} cm` : `${z.depthCm} cm`;
   document.getElementById('detail-rain').textContent = `${z.rainMm} mm`;
   document.getElementById('detail-flow').textContent = `${z.flow} m³/s`;
   document.getElementById('detail-coords').textContent = `GPS: ${z.lat.toFixed(4)}, ${z.lon.toFixed(4)}`;
@@ -594,10 +610,7 @@ function renderAlerts() {
   document.getElementById('official-count').textContent = String(state.officialAlerts.length);
 
   if (!state.officialAlerts.length) {
-    const reason =
-      state.officialAlertsStatus === 'backend_required'
-        ? 'Conecte o backend ChuvaViva (VITE_API_BASE_URL) para sincronizar boletins oficiais do INMET e relatos compartilhados.'
-        : 'Nenhum aviso oficial de chuva intensa ativo do INMET para esta região agora.';
+    const reason = officialAlertsMessage();
     officialContainer.appendChild(
       el('div', { className: 'card' }, [el('p', { className: 'muted', text: reason })])
     );
@@ -646,12 +659,29 @@ function renderAlerts() {
         el('h3', { text: z.name, style: { marginTop: '8px', fontSize: '15px' } }),
         el('p', {
           className: 'muted',
-          text: `${z.road} · Lâmina estimada: ${z.depthCm} cm. ${z.route}`,
+          text: z.isEstimate
+            ? `${z.road} · Lâmina estimada pela chuva (não é medição): ~${z.depthCm} cm. ${z.route}`
+            : `${z.road} · Lâmina relatada: ${z.depthCm} cm. ${z.route}`,
           style: { marginTop: '4px' }
         })
       ])
     );
   });
+}
+
+const OFFICIAL_ALERTS_FALLBACK =
+  'Consulte os avisos em alertas2.inmet.gov.br ou receba alertas da Defesa Civil por SMS enviando seu CEP para 40199.';
+
+/** User-facing explanation for an empty official alerts list (no technical jargon) */
+function officialAlertsMessage() {
+  switch (state.officialAlertsStatus) {
+    case 'live':
+      return 'Nenhum aviso oficial de chuva ou tempestade do INMET para a sua localização agora.';
+    case 'disabled':
+      return `Os avisos oficiais estão desativados neste servidor. ${OFFICIAL_ALERTS_FALLBACK}`;
+    default:
+      return `Não conseguimos consultar os avisos do INMET agora; tentaremos de novo em instantes. ${OFFICIAL_ALERTS_FALLBACK}`;
+  }
 }
 
 function switchTab(tabName) {
@@ -963,6 +993,12 @@ document.getElementById('report-form').addEventListener('submit', async (e) => {
   const okBairro = validateField('inp-bairro', 'err-bairro', 2, 'o bairro');
   if (!okLocal || !okBairro) return;
 
+  // A report must point to a real place: the user marks it on the map or uses GPS.
+  if (!state.pendingReportCoords) {
+    showToast('Marque o local no mapa ou use o GPS antes de publicar.');
+    return;
+  }
+
   const submitBtn = document.getElementById('submit-report-btn');
   if (submitBtn.disabled) return;
   submitBtn.disabled = true;
@@ -974,10 +1010,7 @@ document.getElementById('report-form').addEventListener('submit', async (e) => {
     const notes = document.getElementById('inp-notes').value.trim();
     const depth = Number(document.querySelector('input[name="depth"]:checked').value);
     const level = depth >= 60 ? 'emergencia' : depth >= 30 ? 'alerta' : 'atencao';
-    const coords = state.pendingReportCoords || {
-      lat: +(state.location.lat + (Math.random() - 0.5) * 0.012).toFixed(5),
-      lon: +(state.location.lon + (Math.random() - 0.5) * 0.012).toFixed(5)
-    };
+    const coords = state.pendingReportCoords;
 
     let publishedId = null;
     try {
@@ -987,8 +1020,7 @@ document.getElementById('report-form').addEventListener('submit', async (e) => {
         notes,
         lat: coords.lat,
         lon: coords.lon,
-        depthCm: depth,
-        rain5dMm: state.prediction?.past5DaysRainMm || 0
+        depthCm: depth
       });
       if (serverReport) {
         state.communityReports.unshift(serverReport);

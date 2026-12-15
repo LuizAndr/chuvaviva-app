@@ -41,9 +41,8 @@ export async function reverseGeocode(lat, lon) {
 }
 
 /**
- * Finds the nearest pre-mapped city within 55 km, or dynamically creates
- * local monitoring checkpoints around the user's real GPS position so the app
- * works accurately anywhere in Brazil.
+ * Finds the nearest reference city within 55 km. Elsewhere, returns a single
+ * estimate point at the user's GPS position.
  */
 export function resolveLocationContext(lat, lon, label) {
   let nearestKey = null;
@@ -70,6 +69,8 @@ export function resolveLocationContext(lat, lon, label) {
     };
   }
 
+  // Outside the reference cities there are no known flood points: show a single
+  // estimate for the user's own position instead of inventing nearby sectors.
   return {
     key: `gps-${lat.toFixed(2)}-${lon.toFixed(2)}`,
     name: label || 'Sua localização',
@@ -80,43 +81,13 @@ export function resolveLocationContext(lat, lon, label) {
     zones: [
       {
         id: 'local-center',
-        name: `Ponto Central · ${label || 'Sua área'}`,
-        bairro: 'Raio de 500 m da sua posição',
+        name: `Sua região · ${label || 'estimativa'}`,
+        bairro: 'Estimativa para um raio de ~500 m',
         lat,
         lon,
         radiusM: 450,
         bias: 1.0,
         route: 'Evite vias rebaixadas e córregos próximos durante chuva forte.'
-      },
-      {
-        id: 'local-north',
-        name: 'Setor Norte · Área de drenagem',
-        bairro: 'Aprox. 1,4 km ao norte',
-        lat: +(lat + 0.0125).toFixed(5),
-        lon: +(lon + 0.004).toFixed(5),
-        radiusM: 400,
-        bias: 1.15,
-        route: 'Prefira vias arteriais em cotas mais elevadas.'
-      },
-      {
-        id: 'local-south',
-        name: 'Setor Sul · Fundo de vale',
-        bairro: 'Aprox. 1,5 km ao sul',
-        lat: +(lat - 0.013).toFixed(5),
-        lon: +(lon - 0.005).toFixed(5),
-        radiusM: 420,
-        bias: 1.2,
-        route: 'Em caso de acúmulo d’água, aguarde em local seguro elevado.'
-      },
-      {
-        id: 'local-east',
-        name: 'Corredor Leste · Escoamento',
-        bairro: 'Aprox. 1,6 km a leste',
-        lat: +(lat + 0.003).toFixed(5),
-        lon: +(lon + 0.0145).toFixed(5),
-        radiusM: 380,
-        bias: 0.9,
-        route: 'Monitore o radar antes de iniciar deslocamentos.'
       }
     ]
   };

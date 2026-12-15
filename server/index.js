@@ -1,11 +1,14 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
 import {
   getDb,
   insertReport,
   listActiveReportsNear,
   listHistoricalHotspotsNear,
+  recordHistoricalIncident,
   voteOnReport
 } from './db.js';
 import {
@@ -28,6 +31,12 @@ function sendJson(res, statusCode, payload) {
     'Content-Length': Buffer.byteLength(body)
   });
   res.end(body);
+}
+
+function parseRadiusKm(raw, fallback) {
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) return fallback;
+  return Math.min(50, Math.max(1, value));
 }
 
 export function createAppServer() {
@@ -75,14 +84,13 @@ export function createAppServer() {
           sendJson(res, 400, { error: 'Parâmetros lat e lon válidos são obrigatórios.' });
           return;
         }
-        const radiusKm = Math.min(50, Math.max(1, Number(url.searchParams.get('radiusKm') || 20)));
-        const stateHint = sanitizeText(url.searchParams.get('state') || '', 40);
+        const radiusKm = parseRadiusKm(url.searchParams.get('radiusKm'), 20);
 
         const historicalHotspots = listHistoricalHotspotsNear(lat, lon, radiusKm);
         const reports = listActiveReportsNear(lat, lon, radiusKm);
         const [hydro, inmet] = await Promise.all([
           fetchHydroPrediction(lat, lon, historicalHotspots),
-          fetchOfficialInmetAlerts(stateHint)
+          fetchOfficialInmetAlerts(lat, lon)
         ]);
 
         sendJson(res, 200, {
@@ -102,7 +110,7 @@ export function createAppServer() {
           sendJson(res, 400, { error: 'Parâmetros lat e lon válidos são obrigatórios.' });
           return;
         }
-        const radiusKm = Math.min(50, Math.max(1, Number(url.searchParams.get('radiusKm') || 25)));
+        const radiusKm = parseRadiusKm(url.searchParams.get('radiusKm'), 25);
         sendJson(res, 200, { reports: listActiveReportsNear(lat, lon, radiusKm) });
         return;
       }
@@ -123,7 +131,6 @@ export function createAppServer() {
         const lat = parseCoordinate(body.lat, -90, 90);
         const lon = parseCoordinate(body.lon, -180, 180);
         const depthCm = Math.round(Number(body.depthCm));
-        const rain5dMm = Math.max(0, Math.min(1000, Number(body.rain5dMm || 0)));
 
         if (title.length < 3 || neighborhood.length < 2) {
           sendJson(res, 400, { error: 'Informe via/referência (mín. 3 caracteres) e bairro (mín. 2 caracteres).' });
@@ -148,8 +155,7 @@ export function createAppServer() {
           lon,
           depthCm,
           level,
-          reporterHash: ipHash,
-          rain5dMm
+          reporterHash: ipHash
         });
 
         sendJson(res, 201, { report });
@@ -187,6 +193,15 @@ export function createAppServer() {
           return;
         }
 
+        if (result.promote) {
+          // Community-confirmed: add to the historical grid with server-computed 5-day rain
+          const hydro = await fetchHydroPrediction(result.promote.lat, result.promote.lon);
+          recordHistoricalIncident({
+            ...result.promote,
+            rain5dMm: hydro.status === 'ok' ? hydro.prediction.past5DaysRainMm : 0
+          });
+        }
+
         sendJson(res, 200, { report: result.report });
         return;
       }
@@ -201,7 +216,10 @@ export function createAppServer() {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isDirectRun =
+  process.argv[1] && path.resolve(fileURLToPath(import.meta.url)) === path.resolve(process.argv[1]);
+
+if (isDirectRun) {
   const server = createAppServer();
   server.listen(config.port, config.host, () => {
     console.log(`ChuvaViva API rodando em http://${config.host}:${config.port}`);

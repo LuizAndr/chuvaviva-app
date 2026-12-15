@@ -29,9 +29,19 @@ export function applyCors(req, res) {
   return false;
 }
 
+/**
+ * Resolves the client IP.
+ * Behind a trusted reverse proxy, uses the RIGHTMOST X-Forwarded-For entry
+ * (the one appended by the proxy itself). The leftmost entries are supplied by
+ * the client and can be forged to bypass rate limits and vote deduplication.
+ */
 export function getClientIp(req) {
   if (config.trustProxy && req.headers['x-forwarded-for']) {
-    return String(req.headers['x-forwarded-for']).split(',')[0].trim();
+    const hops = String(req.headers['x-forwarded-for'])
+      .split(',')
+      .map((h) => h.trim())
+      .filter(Boolean);
+    if (hops.length) return hops[hops.length - 1];
   }
   return req.socket?.remoteAddress || 'unknown';
 }
@@ -40,6 +50,19 @@ export function getClientIp(req) {
 export function hashClientIp(ip) {
   return crypto.createHmac('sha256', config.ipHashSalt).update(String(ip)).digest('hex').slice(0, 32);
 }
+
+const RATE_BUCKET_MAX_AGE_MS = 60 * 60 * 1000;
+
+/** Drops rate-limit buckets with no recent activity so memory does not grow forever */
+export function pruneRateBuckets(now = Date.now()) {
+  for (const [key, timestamps] of rateBuckets) {
+    const last = timestamps[timestamps.length - 1] || 0;
+    if (now - last > RATE_BUCKET_MAX_AGE_MS) rateBuckets.delete(key);
+  }
+}
+
+const pruneTimer = setInterval(pruneRateBuckets, 5 * 60 * 1000);
+pruneTimer.unref?.();
 
 /** Sliding-window per-IP rate limiter */
 export function checkRateLimit(bucketKey, maxRequests, windowMs) {

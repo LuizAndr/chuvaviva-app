@@ -1,4 +1,4 @@
-package br.com.chuvaviva.app;
+package io.github.luizandr.chuvaviva;
 
 import com.getcapacitor.BridgeActivity;
 
