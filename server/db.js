@@ -5,6 +5,9 @@ import { config } from './config.js';
 
 let dbInstance = null;
 
+/** Distinct confirmations ("still_flooded", author included) needed before a report enters the historical grid */
+export const CONFIRMATIONS_FOR_HISTORY = 3;
+
 function distanceKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -43,7 +46,8 @@ export function getDb(customPath = null) {
       status TEXT NOT NULL DEFAULT 'active',
       created_at INTEGER NOT NULL,
       expires_at INTEGER NOT NULL,
-      reporter_hash TEXT NOT NULL
+      reporter_hash TEXT NOT NULL,
+      promoted_at INTEGER
     );
 
     CREATE INDEX IF NOT EXISTS idx_reports_status_expires
@@ -69,6 +73,12 @@ export function getDb(customPath = null) {
       last_incident_at INTEGER NOT NULL
     );
   `);
+
+  // Migration for databases created before the `promoted_at` column existed
+  const columns = dbInstance.prepare(`PRAGMA table_info(flood_reports)`).all();
+  if (!columns.some((c) => c.name === 'promoted_at')) {
+    dbInstance.exec(`ALTER TABLE flood_reports ADD COLUMN promoted_at INTEGER`);
+  }
 
   return dbInstance;
 }
@@ -126,38 +136,23 @@ export function insertReport({
   lon,
   depthCm,
   level,
-  reporterHash,
-  rain5dMm = 0
+  reporterHash
 }) {
   const db = getDb();
   const now = Date.now();
   const expiresAt = now + 6 * 60 * 60 * 1000; // 6 hours active TTL
 
-  const insertStmt = db.prepare(`
+  db.prepare(`
     INSERT INTO flood_reports (
       id, title, neighborhood, notes, lat, lon, depth_cm, level,
       confirm_count, clear_count, status, created_at, expires_at, reporter_hash
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'active', ?, ?, ?)
-  `);
-  insertStmt.run(id, title, neighborhood, notes, lat, lon, depthCm, level, now, expiresAt, reporterHash);
+  `).run(id, title, neighborhood, notes, lat, lon, depthCm, level, now, expiresAt, reporterHash);
 
-  // Record in historical flood grid (~1.1 km resolution) to improve future predictions
-  const cellLat = +(Math.round(lat * 100) / 100).toFixed(2);
-  const cellLon = +(Math.round(lon * 100) / 100).toFixed(2);
-  const cellKey = `${cellLat},${cellLon}`;
-
-  const histStmt = db.prepare(`
-    INSERT INTO flood_history_cells (
-      cell_key, lat, lon, region_label, incident_count, max_depth_cm, last_rain_5d_mm, last_incident_at
-    ) VALUES (?, ?, ?, ?, 1, ?, ?, ?)
-    ON CONFLICT(cell_key) DO UPDATE SET
-      incident_count = incident_count + 1,
-      max_depth_cm = MAX(max_depth_cm, excluded.max_depth_cm),
-      last_rain_5d_mm = excluded.last_rain_5d_mm,
-      last_incident_at = excluded.last_incident_at,
-      region_label = excluded.region_label
-  `);
-  histStmt.run(cellKey, cellLat, cellLon, `${title} (${neighborhood})`, depthCm, rain5dMm, now);
+  // The author's report counts as their confirmation, so they cannot vote on it again
+  db.prepare(
+    `INSERT INTO report_votes (report_id, voter_hash, vote, created_at) VALUES (?, ?, 'still_flooded', ?)`
+  ).run(id, reporterHash, now);
 
   const row = db
     .prepare(
@@ -170,10 +165,39 @@ export function insertReport({
   return toPublicReportDTO(row);
 }
 
+/**
+ * Records a community-confirmed incident in the historical grid (~1.1 km cells).
+ * Only called once a report reached CONFIRMATIONS_FOR_HISTORY distinct confirmations;
+ * `rain5dMm` is computed by the server, never taken from the client.
+ */
+export function recordHistoricalIncident({ lat, lon, label, depthCm, rain5dMm = 0 }) {
+  const db = getDb();
+  const now = Date.now();
+  const cellLat = +(Math.round(lat * 100) / 100).toFixed(2);
+  const cellLon = +(Math.round(lon * 100) / 100).toFixed(2);
+  const cellKey = `${cellLat},${cellLon}`;
+
+  db.prepare(`
+    INSERT INTO flood_history_cells (
+      cell_key, lat, lon, region_label, incident_count, max_depth_cm, last_rain_5d_mm, last_incident_at
+    ) VALUES (?, ?, ?, ?, 1, ?, ?, ?)
+    ON CONFLICT(cell_key) DO UPDATE SET
+      incident_count = incident_count + 1,
+      max_depth_cm = MAX(max_depth_cm, excluded.max_depth_cm),
+      last_rain_5d_mm = excluded.last_rain_5d_mm,
+      last_incident_at = excluded.last_incident_at,
+      region_label = excluded.region_label
+  `).run(cellKey, cellLat, cellLon, label, depthCm, rain5dMm, now);
+}
+
 export function voteOnReport(reportId, voterHash, vote) {
   const db = getDb();
   const existing = db
-    .prepare(`SELECT id, status, confirm_count, clear_count, expires_at FROM flood_reports WHERE id = ?`)
+    .prepare(
+      `SELECT id, title, neighborhood, lat, lon, depth_cm, status, confirm_count, clear_count,
+              expires_at, promoted_at
+       FROM flood_reports WHERE id = ?`
+    )
     .get(reportId);
 
   if (!existing) return { error: 'not_found' };
@@ -189,11 +213,22 @@ export function voteOnReport(reportId, voterHash, vote) {
     `INSERT INTO report_votes (report_id, voter_hash, vote, created_at) VALUES (?, ?, ?, ?)`
   ).run(reportId, voterHash, vote, now);
 
+  let promote = null;
   if (vote === 'still_flooded') {
     const extended = Math.max(existing.expires_at, now + 2 * 60 * 60 * 1000);
+    const nextConfirm = existing.confirm_count + 1;
+    const shouldPromote = nextConfirm >= CONFIRMATIONS_FOR_HISTORY && !existing.promoted_at;
     db.prepare(
-      `UPDATE flood_reports SET confirm_count = confirm_count + 1, expires_at = ? WHERE id = ?`
-    ).run(extended, reportId);
+      `UPDATE flood_reports SET confirm_count = ?, expires_at = ?, promoted_at = COALESCE(promoted_at, ?) WHERE id = ?`
+    ).run(nextConfirm, extended, shouldPromote ? now : null, reportId);
+    if (shouldPromote) {
+      promote = {
+        lat: existing.lat,
+        lon: existing.lon,
+        label: `${existing.title} (${existing.neighborhood})`,
+        depthCm: existing.depth_cm
+      };
+    }
   } else {
     const nextClear = existing.clear_count + 1;
     const nextStatus = nextClear >= 3 ? 'cleared' : 'active';
@@ -210,7 +245,7 @@ export function voteOnReport(reportId, voterHash, vote) {
     )
     .get(reportId);
 
-  return { report: toPublicReportDTO(updated) };
+  return { report: toPublicReportDTO(updated), promote };
 }
 
 export function listHistoricalHotspotsNear(lat, lon, radiusKm = 25) {

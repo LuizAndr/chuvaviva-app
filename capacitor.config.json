@@ -1,5 +1,5 @@
 {
-  "appId": "br.com.chuvaviva.app",
+  "appId": "io.github.luizandr.chuvaviva",
   "appName": "ChuvaViva",
   "webDir": "dist",
   "android": {

@@ -1,6 +1,7 @@
 # Copie este arquivo para android/key.properties e preencha com sua chave de upload da Play Store.
 # NUNCA faça commit de key.properties nem do arquivo .jks no Git.
-storeFile=../chuvaviva-upload.jks
+# Caminho relativo a android/app: ../../ aponta para a raiz do projeto
+storeFile=../../chuvaviva-upload.jks
 storePassword=SUBSTITUA_PELA_SENHA_DA_KEYSTORE
 keyAlias=chuvaviva-upload
 keyPassword=SUBSTITUA_PELA_SENHA_DA_CHAVE

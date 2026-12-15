@@ -1,0 +1,6 @@
+*
+!package.json
+!server/**
+!shared/**
+server/server.test.js
+!docker-entrypoint.sh

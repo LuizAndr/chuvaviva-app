@@ -4,7 +4,7 @@ Este projeto já está configurado com **Capacitor + Android SDK 35**, permissõ
 
 ## 1. Gerar chave de assinatura de upload (uma única vez)
 
-No diretório raiz do projeto, execute:
+Na raiz do projeto, execute:
 
 ```bash
 keytool -genkey -v \
@@ -23,6 +23,8 @@ Copie o modelo e preencha com suas senhas:
 cp android/key.properties.example android/key.properties
 ```
 
+O `storeFile=../../chuvaviva-upload.jks` do modelo aponta para o arquivo gerado na raiz do projeto (o caminho é relativo a `android/app`).
+
 ## 3. Gerar o Android App Bundle (`.aab`) assinado
 
 ```bash
@@ -34,12 +36,13 @@ O arquivo pronto para upload na Google Play Console será gerado em:
 
 ## 4. Checklist na Google Play Console
 
-1. **ID do aplicativo:** `br.com.chuvaviva.app` (altere em `capacitor.config.json` e `android/app/build.gradle` caso use outro domínio próprio).
+1. **ID do aplicativo:** `io.github.luizandr.chuvaviva` (definido em `capacitor.config.json` e `android/app/build.gradle`). Ele não pode mudar depois do primeiro envio à Play Store.
 2. **Assinatura de apps pelo Google Play (Play App Signing):** ative ao criar o primeiro release (o Google gerencia a chave final de distribuição usando sua chave de upload).
 3. **Segurança dos dados (Data Safety):**
-   - Localização aproximada/precisa: usada opcionalmente apenas quando o usuário toca no botão de GPS para centralizar o mapa e consultar precipitação naquela coordenada; não é compartilhada com terceiros para publicidade.
-   - Dados locais: relatos e favoritos ficam armazenados localmente no dispositivo (`localStorage`).
-4. **Política de Privacidade:** publique uma página HTTPS simples descrevendo o uso de GPS e consultas à Open-Meteo / OpenStreetMap e informe a URL no Play Console.
+   - Localização aproximada/precisa: usada apenas quando o usuário toca no botão de GPS. As coordenadas são enviadas à Open-Meteo (chuva e vazão) e à BigDataCloud (nome do bairro/cidade); não são usadas para publicidade.
+   - Relatos de alagamento: sem backend configurado, ficam só no aparelho (`localStorage`). Com `VITE_API_BASE_URL` configurado, o texto do relato, as coordenadas escolhidas e um hash HMAC do IP são enviados ao seu servidor; os relatos ficam públicos para outros usuários por algumas horas.
+   - Favoritos e última localização ficam apenas no aparelho (backup automático do Android desativado).
+4. **Política de Privacidade:** publique uma página HTTPS descrevendo o uso do GPS, o envio de relatos ao servidor (se houver) e os serviços de terceiros usados: Open-Meteo, BigDataCloud, RainViewer, OpenStreetMap, Esri e INMET (o app baixa a lista nacional de avisos do INMET e filtra no aparelho, sem enviar sua localização). Informe a URL no Play Console.
 5. **Recursos gráficos exigidos:**
    - Ícone de alta resolução `512x512 px` (PNG)
    - Recurso gráfico de destaque `1024x500 px`

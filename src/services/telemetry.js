@@ -8,9 +8,23 @@
  *   5-day antecedent precipitation prediction works standalone out-of-the-box.
  */
 
+import { fetchInmetAlertsDirect } from './inmet.js';
+
 const TELEMETRY_CACHE_KEY = 'chuvaviva_last_telemetry_v2';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const DECAY_K = 0.78;
+
+/**
+ * Index of the current hour in Open-Meteo's hourly series. The series uses the
+ * location's local time (timezone=auto), not the device's timezone.
+ */
+function currentHourIndex(wData, nowMs = Date.now()) {
+  const times = Array.isArray(wData?.hourly?.time) ? wData.hourly.time : [];
+  const offsetSec = Number(wData?.utc_offset_seconds ?? 0);
+  const local = new Date(nowMs + offsetSec * 1000);
+  const idx = times.indexOf(local.toISOString().slice(0, 13) + ':00');
+  return idx >= 0 ? idx : 5 * 24 + local.getUTCHours();
+}
 
 export function hasBackendConfigured() {
   return Boolean(API_BASE);
@@ -68,6 +82,12 @@ export async function fetchMonitorBundle(lat, lon, stateHint = '') {
       clearTimeout(timer);
       if (res.ok) {
         const data = await res.json();
+        // Server outside Brazil is often blocked by INMET: fall back to a direct query
+        if (data.officialAlertsStatus !== 'live' && data.officialAlertsStatus !== 'disabled') {
+          const direct = await fetchInmetAlertsDirect(lat, lon);
+          data.officialAlerts = direct.alerts;
+          data.officialAlertsStatus = direct.status;
+        }
         const bundle = {
           status: 'ok',
           backendConnected: true,
@@ -105,12 +125,15 @@ export async function fetchMonitorBundle(lat, lon, stateHint = '') {
   const timeout = setTimeout(() => controller.abort(), 8000);
 
   try {
+    // Official INMET alerts fetched directly in parallel (no ChuvaViva server needed)
+    const inmetPromise = fetchInmetAlertsDirect(lat, lon);
     const [wRes, fRes] = await Promise.all([
       fetch(weatherUrl, { signal: controller.signal }),
       fetch(floodUrl, { signal: controller.signal }).catch(() => null)
     ]);
     clearTimeout(timeout);
     if (!wRes.ok) throw new Error('telemetry_unavailable');
+    const inmet = await inmetPromise;
 
     const wData = await wRes.json();
     const fData = fRes && fRes.ok ? await fRes.json() : null;
@@ -123,8 +146,7 @@ export async function fetchMonitorBundle(lat, lon, stateHint = '') {
     const allHourly = Array.isArray(wData.hourly?.precipitation)
       ? wData.hourly.precipitation.map((v) => Number(v || 0))
       : [];
-    const nowHour = new Date().getHours();
-    const todayOffset = 5 * 24 + nowHour;
+    const todayOffset = currentHourIndex(wData);
     const hourlyRain = allHourly.slice(todayOffset, todayOffset + 12);
     const next6hMm = hourlyRain.slice(0, 6).reduce((a, b) => a + b, 0);
     const currentRain = +Number(wData.current?.precipitation ?? 0).toFixed(1);
@@ -145,8 +167,8 @@ export async function fetchMonitorBundle(lat, lon, stateHint = '') {
       riverDischarge,
       hourlyRain: hourlyRain.length ? hourlyRain : Array(12).fill(currentRain),
       prediction,
-      officialAlerts: [],
-      officialAlertsStatus: 'backend_required',
+      officialAlerts: inmet.alerts,
+      officialAlertsStatus: inmet.status,
       communityReports: [],
       updatedAt: new Date()
     };
