@@ -1,6 +1,6 @@
 # Deploy da API no Fly.io, região São Paulo (gru), para o feed do INMET aceitar o acesso.
 # Troque o nome do app abaixo por um nome único seu antes de rodar `fly launch --copy-config`.
-app = "chuvaviva-api"
+app = "olho-na-cheia-api"
 primary_region = "gru"
 
 [build]
@@ -10,13 +10,13 @@ primary_region = "gru"
   NODE_ENV = "production"
   HOST = "0.0.0.0"
   PORT = "8787"
-  DB_PATH = "/app/data/chuvaviva.db"
+  DB_PATH = "/app/data/olhonacheia.db"
   TRUST_PROXY = "true"
   ENABLE_INMET_SYNC = "true"
   ALLOWED_ORIGINS = "https://luizandr.github.io"
 
 [[mounts]]
-  source = "chuvaviva_data"
+  source = "olhonacheia_data"
   destination = "/app/data"
 
 [http_service]

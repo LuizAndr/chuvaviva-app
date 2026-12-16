@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chuvaviva-v5';
+const CACHE_NAME = 'olhonacheia-v1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

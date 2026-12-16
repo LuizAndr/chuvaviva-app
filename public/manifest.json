@@ -1,6 +1,6 @@
 {
-  "name": "ChuvaViva · chuva e alagamentos no mapa",
-  "short_name": "ChuvaViva",
+  "name": "Olho na Cheia · chuva e alagamentos no mapa",
+  "short_name": "Olho na Cheia",
   "description": "Mapa de chuva e pontos de alagamento, com avisos do INMET e relatos de quem está na rua.",
   "start_url": "./",
   "display": "standalone",

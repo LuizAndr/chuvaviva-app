@@ -1,6 +1,6 @@
-# Design do ChuvaViva
+# Design do Olho na Cheia
 
-O ChuvaViva é uma ferramenta de serviço público usada na rua, com pressa e às vezes com chuva na tela. O visual segue isso: parece um painel da Defesa Civil, não uma landing page.
+O Olho na Cheia é uma ferramenta de serviço público usada na rua, com pressa e às vezes com chuva na tela. O visual segue isso: parece um painel da Defesa Civil, não uma landing page.
 
 ## Regras
 

@@ -1,18 +1,18 @@
 {
-  "name": "chuvaviva-app",
+  "name": "olho-na-cheia",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "ChuvaViva — projeto pessoal open source para acompanhar chuva e alagamentos no mapa (app web / PWA)",
+  "description": "Olho na Cheia — projeto pessoal open source para acompanhar chuva e alagamentos no mapa (app web / PWA)",
   "author": "Luiz Andrade (https://github.com/LuizAndr)",
-  "homepage": "https://luizandr.github.io/chuvaviva-app/",
+  "homepage": "https://luizandr.github.io/olho-na-cheia/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/LuizAndr/chuvaviva-app.git"
+    "url": "https://github.com/LuizAndr/olho-na-cheia.git"
   },
   "bugs": {
-    "url": "https://github.com/LuizAndr/chuvaviva-app/issues"
+    "url": "https://github.com/LuizAndr/olho-na-cheia/issues"
   },
   "keywords": [
     "flood-monitoring",

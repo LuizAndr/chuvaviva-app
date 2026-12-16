@@ -1,10 +1,10 @@
-# API do ChuvaViva (Node 22 + SQLite nativo, sem dependências npm em runtime)
+# API do Olho na Cheia (Node 22 + SQLite nativo, sem dependências npm em runtime)
 FROM node:22-alpine
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8787 \
-    DB_PATH=/app/data/chuvaviva.db
+    DB_PATH=/app/data/olhonacheia.db
 
 WORKDIR /app
 COPY package.json ./

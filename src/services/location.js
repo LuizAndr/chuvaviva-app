@@ -1,6 +1,6 @@
 import { CITIES } from '../data/cities.js';
 
-const LAST_LOCATION_KEY = 'chuvaviva_user_location_v1';
+const LAST_LOCATION_KEY = 'olhonacheia_user_location_v1';
 
 /** Haversine distance in kilometers between two GPS coordinates */
 function distanceKm(lat1, lon1, lat2, lon2) {

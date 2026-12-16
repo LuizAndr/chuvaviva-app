@@ -1,14 +1,14 @@
-# ChuvaViva
+# Olho na Cheia
 
 [![Licença MIT](https://img.shields.io/badge/license-MIT-0d4d8c.svg)](LICENSE)
-[![GitHub Pages](https://github.com/LuizAndr/chuvaviva-app/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/LuizAndr/chuvaviva-app/actions/workflows/deploy-pages.yml)
+[![GitHub Pages](https://github.com/LuizAndr/olho-na-cheia/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/LuizAndr/olho-na-cheia/actions/workflows/deploy-pages.yml)
 
 Projeto pessoal de [@LuizAndr](https://github.com/LuizAndr), open source, para acompanhar chuva e risco de alagamento no mapa. É um app web (PWA) publicado no GitHub Pages, com uma API opcional em Node.js para relatos colaborativos.
 
-> **Acesse:** https://luizandr.github.io/chuvaviva-app/
+> **Acesse:** https://luizandr.github.io/olho-na-cheia/
 > Funciona sem servidor (mapa, radar, estimativa de 5 dias, avisos do INMET). No celular, use "Adicionar à tela inicial" para abrir como app.
 
-> ⚠️ **Aviso importante:** o ChuvaViva é um projeto pessoal e experimental. As estimativas são heurísticas, não são medições e **não substituem os alertas oficiais**. Em situação de risco, siga as orientações da Defesa Civil (**199**) e, em emergência, ligue para os Bombeiros (**193**). Alertas oficiais por SMS: envie seu CEP para **40199**.
+> ⚠️ **Aviso importante:** o Olho na Cheia é um projeto pessoal e experimental. As estimativas são heurísticas, não são medições e **não substituem os alertas oficiais**. Em situação de risco, siga as orientações da Defesa Civil (**199**) e, em emergência, ligue para os Bombeiros (**193**). Alertas oficiais por SMS: envie seu CEP para **40199**.
 
 ## Funcionalidades
 
@@ -22,7 +22,7 @@ Projeto pessoal de [@LuizAndr](https://github.com/LuizAndr), open source, para a
 ## Estrutura do projeto
 
 ```text
-chuvaviva-app/
+olho-na-cheia/
 ├── .github/workflows/      # Testes da API + deploy do PWA no GitHub Pages
 ├── src/                    # Frontend (Vite + Leaflet)
 │   ├── data/cities.js      # Cidades e pontos de referência
@@ -69,7 +69,7 @@ npm run test:api
 Os testes não acessam a internet (as respostas da Open-Meteo são simuladas).
 
 ### 5. Publicar no GitHub Pages
-Todo push na `main` roda os testes, gera o site e publica em https://luizandr.github.io/chuvaviva-app/ (workflow `deploy-pages.yml`, leva cerca de 1 minuto). O GitHub Pages guarda a página em cache por até 10 minutos; se a mudança não aparecer, espere um pouco e recarregue.
+Todo push na `main` roda os testes, gera o site e publica em https://luizandr.github.io/olho-na-cheia/ (workflow `deploy-pages.yml`, leva cerca de 1 minuto). O GitHub Pages guarda a página em cache por até 10 minutos; se a mudança não aparecer, espere um pouco e recarregue.
 
 ### Publicando o backend
 O passo a passo completo (gratuito na Oracle Cloud em São Paulo, ou Fly.io) está em [DEPLOY.md](DEPLOY.md). Em resumo:

@@ -20,7 +20,7 @@ function cspApiOriginPlugin(mode) {
   }
 
   return {
-    name: 'chuvaviva-csp-api-origin',
+    name: 'olho-na-cheia-csp-api-origin',
     transformIndexHtml(html) {
       return html.replace('__CSP_API_ORIGINS__', origins.join(' '));
     }
