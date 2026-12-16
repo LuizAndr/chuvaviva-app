@@ -1,7 +1,7 @@
 /**
  * Unified Telemetry, Historical Flood Prediction & Community API Client.
  *
- * - If VITE_API_BASE_URL is configured, connects to the ChuvaViva backend
+ * - If VITE_API_BASE_URL is configured, connects to the Olho na Cheia backend
  *   (shared community reports, voting, INMET official alerts, SQLite historical hotspots).
  * - Otherwise (or if backend is unreachable), transparently falls back to direct
  *   Open-Meteo Weather (past_days=5 + forecast_days=2) + GloFAS Flood API so
@@ -10,7 +10,7 @@
 
 import { fetchInmetAlertsDirect } from './inmet.js';
 
-const TELEMETRY_CACHE_KEY = 'chuvaviva_last_telemetry_v2';
+const TELEMETRY_CACHE_KEY = 'olhonacheia_last_telemetry_v2';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const DECAY_K = 0.78;
 
@@ -67,7 +67,7 @@ function computeLocalPrediction(past5Days, next6hMm, riverDischarge, baselineFlo
 }
 
 export async function fetchMonitorBundle(lat, lon, stateHint = '') {
-  // 1. Try ChuvaViva Backend if configured
+  // 1. Try Olho na Cheia Backend if configured
   if (API_BASE) {
     try {
       const controller = new AbortController();
@@ -125,7 +125,7 @@ export async function fetchMonitorBundle(lat, lon, stateHint = '') {
   const timeout = setTimeout(() => controller.abort(), 8000);
 
   try {
-    // Official INMET alerts fetched directly in parallel (no ChuvaViva server needed)
+    // Official INMET alerts fetched directly in parallel (no Olho na Cheia server needed)
     const inmetPromise = fetchInmetAlertsDirect(lat, lon);
     const [wRes, fRes] = await Promise.all([
       fetch(weatherUrl, { signal: controller.signal }),

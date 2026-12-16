@@ -1,4 +1,4 @@
-# Publicando o servidor do ChuvaViva
+# Publicando o servidor do Olho na Cheia
 
 O app funciona sozinho, inclusive com os **avisos oficiais do INMET**. O servidor (`server/`) só é necessário para **compartilhar relatos de alagamento** entre usuários. Este guia mostra como colocá-lo no ar e apontar o app para ele.
 
@@ -46,8 +46,8 @@ curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER && newgrp docker
 
 # Código (troque pela URL do seu repositório)
-git clone https://github.com/LuizAndr/<seu-repositorio>.git chuvaviva
-cd chuvaviva
+git clone https://github.com/LuizAndr/olho-na-cheia.git
+cd olho-na-cheia
 
 # Configuração
 cp deploy/.env.example deploy/.env
@@ -70,7 +70,7 @@ Se preferir não administrar uma VM, o repositório também tem `fly.toml` pront
 fly auth login
 # edite o campo `app` do fly.toml para um nome único
 fly launch --copy-config --no-deploy
-fly volumes create chuvaviva_data --region gru --size 1
+fly volumes create olhonacheia_data --region gru --size 1
 fly secrets set IP_HASH_SALT=<valor-do-passo-1>
 fly deploy
 ```
@@ -99,7 +99,7 @@ O endereço é embutido no app e adicionado automaticamente à Content-Security-
 | `ALLOWED_ORIGINS` | Origens que podem chamar a API pelo navegador (ex.: `https://luizandr.github.io`) | origens de desenvolvimento |
 | `TRUST_PROXY` | `true` quando há proxy reverso na frente (Fly.io, Caddy, Nginx) | `false` |
 | `ENABLE_INMET_SYNC` | Liga a leitura dos avisos do INMET | `true` |
-| `DB_PATH` | Caminho do banco SQLite | `./data/chuvaviva.db` |
+| `DB_PATH` | Caminho do banco SQLite | `./data/olhonacheia.db` |
 | `HOST` / `PORT` | Endereço de escuta | `127.0.0.1` / `8787` |
 
 O app publicado no GitHub Pages chama a API a partir de `https://luizandr.github.io`, então essa origem precisa estar em `ALLOWED_ORIGINS`.

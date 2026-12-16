@@ -72,7 +72,7 @@ export function createAppServer() {
     try {
       // GET /api/health
       if (req.method === 'GET' && pathname === '/api/health') {
-        sendJson(res, 200, { status: 'ok', service: 'chuvaviva-api', version: '1.0.0' });
+        sendJson(res, 200, { status: 'ok', service: 'olho-na-cheia-api', version: '1.0.0' });
         return;
       }
 
@@ -222,6 +222,6 @@ const isDirectRun =
 if (isDirectRun) {
   const server = createAppServer();
   server.listen(config.port, config.host, () => {
-    console.log(`ChuvaViva API rodando em http://${config.host}:${config.port}`);
+    console.log(`Olho na Cheia API rodando em http://${config.host}:${config.port}`);
   });
 }

@@ -1,5 +1,5 @@
 /**
- * Avisos oficiais do INMET buscados direto pelo navegador (sem servidor do ChuvaViva).
+ * Avisos oficiais do INMET buscados direto pelo navegador (sem servidor do Olho na Cheia).
  * O INMET costuma recusar acessos de fora do Brasil; aqui a consulta sai do aparelho da pessoa.
  */
 import { INMET_ACTIVE_ALERTS_URL, selectAlertsForPoint } from '../../shared/inmet-core.js';

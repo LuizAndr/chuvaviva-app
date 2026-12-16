@@ -396,7 +396,7 @@ function notifyWatchedCriticalZones() {
     const previous = lastNotifiedLevel.get(z.id) ?? 0;
     if (rank >= LEVEL_RANK.alerta && rank > previous) {
       sendFloodNotification(
-        `ChuvaViva · ${levelInfo(z.level).label} em ${z.name}`,
+        `Olho na Cheia · ${levelInfo(z.level).label} em ${z.name}`,
         `${z.isEstimate ? 'Estimativa: lâmina' : 'Lâmina relatada'} de ${z.depthCm} cm. ${z.road}`
       );
     }
@@ -802,7 +802,7 @@ async function locateUser(forReport = false) {
   const accepted = await askPermissionInContext({
     title: 'Usar sua localização?',
     description:
-      'O ChuvaViva usa o GPS para identificar sua região, centralizar o mapa e buscar a chuva, saturação do solo e vazão de rios exatamente onde você está.'
+      'O Olho na Cheia usa o GPS para identificar sua região, centralizar o mapa e buscar a chuva, saturação do solo e vazão de rios exatamente onde você está.'
   });
   if (!accepted) return;
 

@@ -1,6 +1,6 @@
-# Política de Segurança — ChuvaViva
+# Política de Segurança — Olho na Cheia
 
-ChuvaViva é um projeto pessoal mantido por uma pessoa, sem garantias. Mesmo assim, estes cuidados foram tomados:
+Olho na Cheia é um projeto pessoal mantido por uma pessoa, sem garantias. Mesmo assim, estes cuidados foram tomados:
 
 ## Medidas implementadas
 
